@@ -6,9 +6,43 @@ const BlockHostAPI = (() => {
     const REQUEST_TIMEOUT = 45000;
     const DEMO_MODE = true;
     const STORAGE_PREFIX = "blockhost_demo_servers_";
+    const SESSION_KEY = "blockhost_session_token";
 
     let sessionToken = null;
     let currentUsername = null;
+
+    // Restore token from the current browser tab session.
+    try {
+        sessionToken = sessionStorage.getItem(SESSION_KEY);
+    } catch (error) {
+        console.warn("Could not restore BlockHost session:", error);
+    }
+
+    function saveSession(token, username) {
+        sessionToken = token;
+        currentUsername = username;
+
+        try {
+            sessionStorage.setItem(SESSION_KEY, token);
+        } catch (error) {
+            console.error("Could not save BlockHost session:", error);
+        }
+
+        window.dispatchEvent(new Event("blockhost:login"));
+    }
+
+    function clearSession() {
+        sessionToken = null;
+        currentUsername = null;
+
+        try {
+            sessionStorage.removeItem(SESSION_KEY);
+        } catch (error) {
+            console.error("Could not clear BlockHost session:", error);
+        }
+
+        window.dispatchEvent(new Event("blockhost:logout"));
+    }
 
     function storageKey() {
         const username = String(currentUsername || "guest")
@@ -98,16 +132,38 @@ const BlockHostAPI = (() => {
             body: JSON.stringify({ username, password })
         });
 
-        if (!result.token) {
-            throw new Error("The server did not return a login token.");
+        if (!result.token || !result.user || !result.user.username) {
+            throw new Error("The server returned an invalid login response.");
         }
 
-        sessionToken = result.token;
-        currentUsername = result.user.username;
-
-        window.dispatchEvent(new Event("blockhost:login"));
+        saveSession(result.token, result.user.username);
 
         return result.user;
+    }
+
+    async function restoreSession() {
+        if (!sessionToken) {
+            return null;
+        }
+
+        try {
+            const result = await request("/api/auth/me");
+
+            const user = result.user || result;
+
+            if (!user || !user.username) {
+                clearSession();
+                return null;
+            }
+
+            currentUsername = user.username;
+
+            return user;
+        } catch (error) {
+            console.warn("Stored session is no longer valid:", error.message);
+            clearSession();
+            return null;
+        }
     }
 
     async function register(username, password) {
@@ -124,12 +180,19 @@ const BlockHostAPI = (() => {
                     method: "POST"
                 });
             }
+        } catch (error) {
+            console.warn("Server logout request failed:", error.message);
         } finally {
-            sessionToken = null;
-            currentUsername = null;
-
-            window.dispatchEvent(new Event("blockhost:logout"));
+            clearSession();
         }
+    }
+
+    function getCurrentUser() {
+        if (!sessionToken || !currentUsername) {
+            return null;
+        }
+
+        return { username: currentUsername };
     }
 
     async function dashboard() {
@@ -172,10 +235,7 @@ const BlockHostAPI = (() => {
                 throw new Error("Please select a valid plan.");
             }
 
-            if (
-                game === "minecraft" &&
-                eulaAccepted !== true
-            ) {
+            if (game === "minecraft" && eulaAccepted !== true) {
                 throw new Error("You must accept the Minecraft EULA.");
             }
 
@@ -332,6 +392,8 @@ const BlockHostAPI = (() => {
         login,
         register,
         logout,
+        restoreSession,
+        getCurrentUser,
         dashboard,
         availablePlans,
         createServer,
