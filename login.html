@@ -247,18 +247,10 @@
         <div class="divider">OR CONTINUE WITH</div>
 
         <div class="social-buttons">
-            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/google">
-                Google
-            </a>
-            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/microsoft">
-                Microsoft
-            </a>
-            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/github">
-                GitHub
-            </a>
-            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/discord">
-                Discord
-            </a>
+            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/google">Google</a>
+            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/microsoft">Microsoft</a>
+            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/github">GitHub</a>
+            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/discord">Discord</a>
         </div>
 
         <p class="switch">
@@ -298,6 +290,21 @@
             message.textContent = text;
             message.style.color = success ? "#72e6a1" : "#ffc978";
         }
+
+        // If the visitor already has a valid session, go straight to index.
+        async function checkExistingSession() {
+            try {
+                const user = await BlockHostAPI.restoreSession();
+
+                if (user) {
+                    window.location.replace("./index.html");
+                }
+            } catch (error) {
+                console.warn("Could not check existing session:", error);
+            }
+        }
+
+        setTimeout(checkExistingSession, 0);
 
         function setMode(newMode) {
             mode = newMode;
@@ -396,6 +403,10 @@
                     );
 
                     submitButton.textContent = "Logged in";
+
+                    // Give the browser the saved session, then open the homepage.
+                    window.location.replace("./index.html");
+                    return;
                 } else {
                     await BlockHostAPI.register(username, email, password);
 
