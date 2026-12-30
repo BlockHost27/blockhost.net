@@ -191,6 +191,12 @@
         .back:hover { color: white; }
 
         [hidden] { display: none !important; }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 26px 20px;
+            }
+        }
     </style>
 </head>
 
@@ -199,8 +205,10 @@
         <header class="brand">
             <img
                 class="logo"
-                src="assets/logo.png"
+                src="./assets/logo.png"
                 alt="BlockHost Logo"
+                width="100"
+                height="100"
             >
             <h1>BlockHost</h1>
             <p class="subtitle" id="subtitle">
