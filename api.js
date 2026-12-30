@@ -147,7 +147,6 @@ const BlockHostAPI = (() => {
 
         try {
             const result = await request("/api/auth/me");
-
             const user = result.user || result;
 
             if (!user || !user.username) {
@@ -166,10 +165,6 @@ const BlockHostAPI = (() => {
     }
 
     async function register(username, email, password) {
-        if (typeof email !== "string" || !email.trim()) {
-            throw new Error("Email address is required.");
-        }
-
         return request("/api/auth/register", {
             method: "POST",
             body: JSON.stringify({
@@ -274,9 +269,7 @@ const BlockHostAPI = (() => {
             };
         }
 
-        throw new Error(
-            "Real server creation is currently disabled."
-        );
+        throw new Error("Real server creation is currently disabled.");
     }
 
     async function startServer(id) {
