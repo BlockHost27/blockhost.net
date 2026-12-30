@@ -1,4 +1,6 @@
 
+"use strict";
+
 const express = require("express");
 const crypto = require("crypto");
 const { createClient } = require("@libsql/client");
@@ -16,7 +18,7 @@ const db = createClient({
     authToken: process.env.TURSO_AUTH_TOKEN
 });
 
-// DATABASE INITIALIZATION
+// DATABASE INITIALIZATION AND MIGRATIONS
 let dbReady;
 
 function ensureDatabase() {
@@ -34,12 +36,50 @@ function ensureDatabase() {
                 )
             `);
 
+            // Add email column to existing installations.
+            // Existing users keep their accounts and receive NULL.
+            const columns = await db.execute(
+                "PRAGMA table_info(users)"
+            );
+
+            const hasEmailColumn = columns.rows.some(
+                column => column.name === "email"
+            );
+
+            if (!hasEmailColumn) {
+                await db.execute(
+                    "ALTER TABLE users ADD COLUMN email TEXT"
+                );
+            }
+
+            // Existing accounts may have NULL email.
+            // New accounts must use a unique email address.
+            await db.execute(`
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique
+                ON users(email)
+                WHERE email IS NOT NULL AND email <> ''
+            `);
+
             await db.execute(`
                 CREATE TABLE IF NOT EXISTS sessions (
                     token_hash TEXT PRIMARY KEY,
                     user_id INTEGER NOT NULL,
                     expires_at INTEGER NOT NULL,
                     FOREIGN KEY(user_id) REFERENCES users(id)
+                )
+            `);
+
+            // Prepared for future Google, Microsoft, GitHub and Discord login.
+            await db.execute(`
+                CREATE TABLE IF NOT EXISTS oauth_accounts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    provider TEXT NOT NULL,
+                    provider_user_id TEXT NOT NULL,
+                    user_id INTEGER NOT NULL,
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(provider, provider_user_id),
+                    FOREIGN KEY(user_id) REFERENCES users(id)
+                        ON DELETE CASCADE
                 )
             `);
         })();
@@ -91,7 +131,7 @@ router.post("/register", loginLimiter, async (req, res) => {
     try {
         await ensureDatabase();
 
-        const { username, password } = req.body;
+        const { username, email, password } = req.body;
 
         if (
             typeof username !== "string" ||
@@ -99,6 +139,16 @@ router.post("/register", loginLimiter, async (req, res) => {
         ) {
             return res.status(400).json({
                 error: "Username must be 3–20 characters."
+            });
+        }
+
+        if (
+            typeof email !== "string" ||
+            email.trim().length > 254 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+        ) {
+            return res.status(400).json({
+                error: "Please enter a valid email address."
             });
         }
 
@@ -112,14 +162,35 @@ router.post("/register", loginLimiter, async (req, res) => {
             });
         }
 
+        const normalizedEmail = email.trim().toLowerCase();
+
         const existing = await db.execute({
-            sql: "SELECT id FROM users WHERE username = ?",
-            args: [username]
+            sql: `
+                SELECT id
+                FROM users
+                WHERE username = ? OR email = ?
+            `,
+            args: [username, normalizedEmail]
         });
 
         if (existing.rows.length > 0) {
+            const usernameExists = existing.rows.some(
+                user => String(user.id)
+            );
+
+            const usernameResult = await db.execute({
+                sql: "SELECT id FROM users WHERE username = ?",
+                args: [username]
+            });
+
+            if (usernameResult.rows.length > 0) {
+                return res.status(409).json({
+                    error: "Username already exists."
+                });
+            }
+
             return res.status(409).json({
-                error: "Username already exists."
+                error: "Email address is already registered."
             });
         }
 
@@ -128,18 +199,29 @@ router.post("/register", loginLimiter, async (req, res) => {
 
         const result = await db.execute({
             sql: `
-                INSERT INTO users (username, password_hash, password_salt)
-                VALUES (?, ?, ?)
+                INSERT INTO users (
+                    username,
+                    email,
+                    password_hash,
+                    password_salt
+                )
+                VALUES (?, ?, ?, ?)
                 RETURNING id
             `,
-            args: [username, passwordHash, salt]
+            args: [
+                username,
+                normalizedEmail,
+                passwordHash,
+                salt
+            ]
         });
 
-        res.status(201).json({
+        return res.status(201).json({
             message: "Account created successfully.",
             user: {
                 id: Number(result.rows[0].id),
-                username
+                username,
+                email: normalizedEmail
             }
         });
 
@@ -149,13 +231,13 @@ router.post("/register", loginLimiter, async (req, res) => {
             error.message.includes("UNIQUE constraint failed")
         ) {
             return res.status(409).json({
-                error: "Username already exists."
+                error: "Username or email address is already registered."
             });
         }
 
         console.error("Registration error:", error);
 
-        res.status(500).json({
+        return res.status(500).json({
             error: "Registration failed."
         });
     }
@@ -211,18 +293,19 @@ router.post("/login", loginLimiter, async (req, res) => {
 
         const token = await createSession(user.id);
 
-        res.json({
+        return res.json({
             token,
             user: {
                 id: Number(user.id),
-                username: user.username
+                username: user.username,
+                email: user.email || null
             }
         });
 
     } catch (error) {
         console.error("Login error:", error);
 
-        res.status(500).json({
+        return res.status(500).json({
             error: "Login failed."
         });
     }
@@ -256,7 +339,8 @@ async function authenticate(req, res, next) {
                 SELECT
                     sessions.user_id,
                     sessions.expires_at,
-                    users.username
+                    users.username,
+                    users.email
                 FROM sessions
                 JOIN users ON users.id = sessions.user_id
                 WHERE sessions.token_hash = ?
@@ -281,15 +365,16 @@ async function authenticate(req, res, next) {
 
         req.user = {
             id: Number(session.user_id),
-            username: session.username
+            username: session.username,
+            email: session.email || null
         };
 
-        next();
+        return next();
 
     } catch (error) {
         console.error("Authentication error:", error);
 
-        res.status(500).json({
+        return res.status(500).json({
             error: "Authentication failed."
         });
     }
@@ -312,14 +397,14 @@ router.post("/logout", authenticate, async (req, res) => {
             args: [hashToken(token)]
         });
 
-        res.json({
+        return res.json({
             message: "Logged out successfully."
         });
 
     } catch (error) {
         console.error("Logout error:", error);
 
-        res.status(500).json({
+        return res.status(500).json({
             error: "Logout failed."
         });
     }
