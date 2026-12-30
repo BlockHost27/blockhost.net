@@ -18,9 +18,7 @@
             --accent: #6478ff;
         }
 
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
@@ -63,10 +61,7 @@
             font-weight: bold;
         }
 
-        h1 {
-            margin: 0;
-            font-size: 28px;
-        }
+        h1 { margin: 0; font-size: 28px; }
 
         .subtitle {
             margin-top: 9px;
@@ -92,9 +87,7 @@
             font-size: 15px;
         }
 
-        input:focus {
-            border-color: var(--accent);
-        }
+        input:focus { border-color: var(--accent); }
 
         button {
             cursor: pointer;
@@ -115,6 +108,50 @@
         button:disabled {
             cursor: wait;
             opacity: .6;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 24px 0;
+            color: var(--dim);
+            font-size: 12px;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--line);
+        }
+
+        .social-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .social-button {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 46px;
+            padding: 10px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: #0b1220;
+            color: var(--text);
+            font-size: 13px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: border-color .2s, background .2s;
+        }
+
+        .social-button:hover {
+            border-color: var(--accent);
+            background: #17213a;
         }
 
         .switch {
@@ -149,13 +186,9 @@
             text-decoration: none;
         }
 
-        .back:hover {
-            color: white;
-        }
+        .back:hover { color: white; }
 
-        [hidden] {
-            display: none !important;
-        }
+        [hidden] { display: none !important; }
     </style>
 </head>
 
@@ -183,6 +216,19 @@
                 required
             >
 
+            <div id="emailGroup" hidden>
+                <label for="email">Email address</label>
+                <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="Your email address"
+                    maxlength="254"
+                    autocomplete="email"
+                    disabled
+                >
+            </div>
+
             <label for="password">Password</label>
             <input
                 id="password"
@@ -197,6 +243,23 @@
                 Log in
             </button>
         </form>
+
+        <div class="divider">OR CONTINUE WITH</div>
+
+        <div class="social-buttons">
+            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/google">
+                Google
+            </a>
+            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/microsoft">
+                Microsoft
+            </a>
+            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/github">
+                GitHub
+            </a>
+            <a class="social-button" href="https://blockhost-api.onrender.com/api/auth/discord">
+                Discord
+            </a>
+        </div>
 
         <p class="switch">
             <span id="switchText">Don't have an account?</span>
@@ -219,6 +282,8 @@
 
         const form = document.getElementById("authForm");
         const usernameInput = document.getElementById("username");
+        const emailInput = document.getElementById("email");
+        const emailGroup = document.getElementById("emailGroup");
         const passwordInput = document.getElementById("password");
         const submitButton = document.getElementById("submit");
         const toggleButton = document.getElementById("toggle");
@@ -255,6 +320,10 @@
                 ? "Create your BlockHost account."
                 : "Log in to your BlockHost account.";
 
+            emailGroup.hidden = !registering;
+            emailInput.disabled = !registering;
+            emailInput.required = registering;
+
             passwordInput.autocomplete = registering
                 ? "new-password"
                 : "current-password";
@@ -275,17 +344,24 @@
 
             if (
                 typeof BlockHostAPI === "undefined" ||
-                typeof BlockHostAPI.login !== "function"
+                typeof BlockHostAPI.login !== "function" ||
+                typeof BlockHostAPI.register !== "function"
             ) {
                 showMessage("BlockHost API could not be loaded. Please reload the page.");
                 return;
             }
 
             const username = usernameInput.value.trim();
+            const email = emailInput.value.trim();
             const password = passwordInput.value;
 
             if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
                 showMessage("Username must contain 3–20 letters, numbers or underscores.");
+                return;
+            }
+
+            if (mode === "register" && !emailInput.validity.valid) {
+                showMessage("Please enter a valid email address.");
                 return;
             }
 
@@ -302,8 +378,8 @@
             busy = true;
             submitButton.disabled = true;
             toggleButton.disabled = true;
-
             submitButton.textContent = "Please wait...";
+
             showMessage(
                 mode === "login"
                     ? "Connecting to BlockHost..."
@@ -312,10 +388,7 @@
 
             try {
                 if (mode === "login") {
-                    const user = await BlockHostAPI.login(
-                        username,
-                        password
-                    );
+                    const user = await BlockHostAPI.login(username, password);
 
                     showMessage(
                         "Login successful. Welcome, " + user.username + "!",
@@ -323,24 +396,12 @@
                     );
 
                     submitButton.textContent = "Logged in";
-
-                    /*
-                     * Keep this page open for now.
-                     * The API currently stores its session in memory.
-                     * Redirecting to index.html would reset that session.
-                     */
                 } else {
-                    await BlockHostAPI.register(
-                        username,
-                        password
-                    );
-
-                    showMessage(
-                        "Account created successfully. You can now log in.",
-                        true
-                    );
+                    await BlockHostAPI.register(username, email, password);
 
                     passwordInput.value = "";
+                    emailInput.value = "";
+
                     setMode("login");
 
                     showMessage(
@@ -359,11 +420,9 @@
                 submitButton.disabled = false;
                 toggleButton.disabled = false;
 
-                if (mode === "login") {
-                    submitButton.textContent = "Log in";
-                } else {
-                    submitButton.textContent = "Create account";
-                }
+                submitButton.textContent = mode === "login"
+                    ? "Log in"
+                    : "Create account";
             }
         });
     </script>
