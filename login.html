@@ -6,8 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#090d18">
     <title>Login – BlockHost</title>
-    <meta http-equiv="refresh" content="0;url=./index.html">
+
     <style>
+        :root {
+            color-scheme: dark;
+            --bg: #090d18;
+            --card: #111827;
+            --line: #263249;
+            --text: #f5f7ff;
+            --dim: #9ba9c0;
+            --accent: #6478ff;
+        }
+
         * {
             box-sizing: border-box;
         }
@@ -18,56 +28,344 @@
             display: grid;
             place-items: center;
             padding: 24px;
-            background: #090d18;
-            color: #f5f7ff;
+            background:
+                radial-gradient(circle at top, #17234a 0, transparent 45%),
+                var(--bg);
+            color: var(--text);
             font-family: Arial, sans-serif;
         }
 
-        main {
+        .card {
             width: 100%;
-            max-width: 420px;
+            max-width: 430px;
             padding: 36px;
-            text-align: center;
-            background: #111827;
-            border: 1px solid #263249;
+            background: var(--card);
+            border: 1px solid var(--line);
             border-radius: 18px;
+            box-shadow: 0 25px 80px #0008;
+        }
+
+        .brand {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .logo {
+            display: inline-grid;
+            place-items: center;
+            width: 52px;
+            height: 52px;
+            margin-bottom: 12px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #6478ff, #36c7ee);
+            color: white;
+            font-size: 25px;
+            font-weight: bold;
         }
 
         h1 {
-            margin: 0 0 12px;
-            font-size: 30px;
+            margin: 0;
+            font-size: 28px;
         }
 
-        p {
-            color: #aab5c8;
-            line-height: 1.6;
+        .subtitle {
+            margin-top: 9px;
+            color: var(--dim);
+            line-height: 1.5;
         }
 
-        a {
-            display: inline-block;
-            margin-top: 18px;
-            padding: 13px 24px;
+        label {
+            display: block;
+            margin: 18px 0 8px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--line);
             border-radius: 9px;
-            background: #5865f2;
+            outline: none;
+            background: #0b1220;
+            color: var(--text);
+            font-size: 15px;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+        }
+
+        button {
+            cursor: pointer;
+            font: inherit;
+        }
+
+        .submit {
+            width: 100%;
+            margin-top: 24px;
+            padding: 14px;
+            border: 0;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #6478ff, #36a9ee);
             color: white;
             font-weight: bold;
+        }
+
+        button:disabled {
+            cursor: wait;
+            opacity: .6;
+        }
+
+        .switch {
+            margin-top: 22px;
+            text-align: center;
+            color: var(--dim);
+            font-size: 14px;
+        }
+
+        .link {
+            border: 0;
+            background: none;
+            color: #8da1ff;
+            font-weight: bold;
+        }
+
+        #message {
+            min-height: 22px;
+            margin-top: 18px;
+            color: #ffc978;
+            font-size: 14px;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        .back {
+            display: block;
+            margin-top: 24px;
+            color: var(--dim);
+            text-align: center;
+            font-size: 13px;
             text-decoration: none;
         }
 
-        a:hover {
-            background: #4752c4;
+        .back:hover {
+            color: white;
+        }
+
+        [hidden] {
+            display: none !important;
         }
     </style>
 </head>
+
 <body>
-    <main>
-        <h1>BlockHost</h1>
-        <p>Redirecting you to the official BlockHost login...</p>
-        <a href="./index.html">Continue to BlockHost</a>
+    <main class="card">
+        <header class="brand">
+            <div class="logo">B</div>
+            <h1>BlockHost</h1>
+            <p class="subtitle" id="subtitle">
+                Log in to your BlockHost account.
+            </p>
+        </header>
+
+        <form id="authForm">
+            <label for="username">Username</label>
+            <input
+                id="username"
+                name="username"
+                type="text"
+                placeholder="Your username"
+                minlength="3"
+                maxlength="20"
+                pattern="[A-Za-z0-9_]+"
+                autocomplete="username"
+                required
+            >
+
+            <label for="password">Password</label>
+            <input
+                id="password"
+                name="password"
+                type="password"
+                placeholder="Your password"
+                autocomplete="current-password"
+                required
+            >
+
+            <button class="submit" id="submit" type="submit">
+                Log in
+            </button>
+        </form>
+
+        <p class="switch">
+            <span id="switchText">Don't have an account?</span>
+            <button class="link" id="toggle" type="button">
+                Sign up
+            </button>
+        </p>
+
+        <p id="message" role="status" aria-live="polite"></p>
+
+        <a class="back" href="./index.html">
+            Back to BlockHost homepage
+        </a>
     </main>
 
+    <script src="./api.js"></script>
+
     <script>
-        window.location.replace("./index.html");
+        "use strict";
+
+        const form = document.getElementById("authForm");
+        const usernameInput = document.getElementById("username");
+        const passwordInput = document.getElementById("password");
+        const submitButton = document.getElementById("submit");
+        const toggleButton = document.getElementById("toggle");
+        const switchText = document.getElementById("switchText");
+        const subtitle = document.getElementById("subtitle");
+        const message = document.getElementById("message");
+
+        let mode = "login";
+        let busy = false;
+
+        function showMessage(text, success = false) {
+            message.textContent = text;
+            message.style.color = success ? "#72e6a1" : "#ffc978";
+        }
+
+        function setMode(newMode) {
+            mode = newMode;
+
+            const registering = mode === "register";
+
+            submitButton.textContent = registering
+                ? "Create account"
+                : "Log in";
+
+            toggleButton.textContent = registering
+                ? "Log in"
+                : "Sign up";
+
+            switchText.textContent = registering
+                ? "Already have an account?"
+                : "Don't have an account?";
+
+            subtitle.textContent = registering
+                ? "Create your BlockHost account."
+                : "Log in to your BlockHost account.";
+
+            passwordInput.autocomplete = registering
+                ? "new-password"
+                : "current-password";
+
+            passwordInput.minLength = registering ? 12 : 1;
+
+            showMessage("");
+        }
+
+        toggleButton.addEventListener("click", () => {
+            setMode(mode === "login" ? "register" : "login");
+        });
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            if (busy) return;
+
+            if (
+                typeof BlockHostAPI === "undefined" ||
+                typeof BlockHostAPI.login !== "function"
+            ) {
+                showMessage("BlockHost API could not be loaded. Please reload the page.");
+                return;
+            }
+
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+
+            if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+                showMessage("Username must contain 3–20 letters, numbers or underscores.");
+                return;
+            }
+
+            if (mode === "register" && password.length < 12) {
+                showMessage("Your password must contain at least 12 characters.");
+                return;
+            }
+
+            if (password.length > 128) {
+                showMessage("Your password is too long.");
+                return;
+            }
+
+            busy = true;
+            submitButton.disabled = true;
+            toggleButton.disabled = true;
+
+            submitButton.textContent = "Please wait...";
+            showMessage(
+                mode === "login"
+                    ? "Connecting to BlockHost..."
+                    : "Creating your account..."
+            );
+
+            try {
+                if (mode === "login") {
+                    const user = await BlockHostAPI.login(
+                        username,
+                        password
+                    );
+
+                    showMessage(
+                        "Login successful. Welcome, " + user.username + "!",
+                        true
+                    );
+
+                    submitButton.textContent = "Logged in";
+
+                    /*
+                     * Keep this page open for now.
+                     * The API currently stores its session in memory.
+                     * Redirecting to index.html would reset that session.
+                     */
+                } else {
+                    await BlockHostAPI.register(
+                        username,
+                        password
+                    );
+
+                    showMessage(
+                        "Account created successfully. You can now log in.",
+                        true
+                    );
+
+                    passwordInput.value = "";
+                    setMode("login");
+
+                    showMessage(
+                        "Registration successful. Please log in.",
+                        true
+                    );
+                }
+            } catch (error) {
+                showMessage(
+                    error && error.message
+                        ? error.message
+                        : "Something went wrong. Please try again."
+                );
+            } finally {
+                busy = false;
+                submitButton.disabled = false;
+                toggleButton.disabled = false;
+
+                if (mode === "login") {
+                    submitButton.textContent = "Log in";
+                } else {
+                    submitButton.textContent = "Create account";
+                }
+            }
+        });
     </script>
 </body>
 </html>
