@@ -379,7 +379,7 @@ function renderServers() {
         return;
     }
 
-    state.servers.forEach((server, index) => {
+    state.servers.forEach(server => {
         const card = document.createElement("article");
         card.className = "server-card";
 
@@ -893,7 +893,7 @@ $("cancelCreateBtn").addEventListener(
 // INITIALIZATION
 // ==========================================
 
-function initialize() {
+async function initialize() {
     updateAccountUI();
     renderServers();
     openHome();
@@ -901,6 +901,28 @@ function initialize() {
     console.log("BlockHost frontend initialized.");
     console.log("API wrapper:", typeof BlockHostAPI);
     console.log("DEMO MODE: enabled. No real servers can be created.");
+
+    try {
+        const user = await BlockHostAPI.restoreSession();
+
+        if (user) {
+            state.user = user;
+            updateAccountUI();
+
+            showToast("Welcome back, " + user.username + "!");
+
+            await loadDashboard();
+        } else {
+            state.user = null;
+            updateAccountUI();
+            renderServers();
+        }
+    } catch (error) {
+        console.error("Session restoration failed:", error);
+        state.user = null;
+        updateAccountUI();
+        renderServers();
+    }
 }
 
 initialize();
