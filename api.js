@@ -11,7 +11,6 @@ const BlockHostAPI = (() => {
     let sessionToken = null;
     let currentUsername = null;
 
-    // Restore token from the current browser tab session.
     try {
         sessionToken = sessionStorage.getItem(SESSION_KEY);
     } catch (error) {
@@ -166,10 +165,18 @@ const BlockHostAPI = (() => {
         }
     }
 
-    async function register(username, password) {
+    async function register(username, email, password) {
+        if (typeof email !== "string" || !email.trim()) {
+            throw new Error("Email address is required.");
+        }
+
         return request("/api/auth/register", {
             method: "POST",
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({
+                username,
+                email: email.trim(),
+                password
+            })
         });
     }
 
