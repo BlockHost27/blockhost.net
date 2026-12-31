@@ -5,7 +5,7 @@
 (() => {
     const FREE_COST = 50, FREE_DAYS = 7, DAILY_COINS = 10, YEAR_MONTHS = 10;
     const DAY = 86400000;
-    const TABS = ["Overview", "Console", "Files", "Schedules", "Backups", "Network", "Startup", "Renewal"];
+    const TABS = ["Overview", "Console", "Files", "Schedules", "Backups", "Network", "Settings", "Renewal"];
     let server, data, tab = "Overview", editing = null;
 
     const read = (key, fallback) => {
@@ -61,6 +61,50 @@
     const form = (name, fields, label) =>
         `<form class="console-form" data-form="${name}">${fields}<button>${label}</button></form>`;
 
+    // MOTD editor: server.properties is the source of truth
+    const COLORS = { "0": "#000000", "1": "#0000aa", "2": "#00aa00", "3": "#00aaaa", "4": "#aa0000", "5": "#aa00aa", "6": "#ffaa00", "7": "#aaaaaa",
+        "8": "#555555", "9": "#5555ff", a: "#55ff55", b: "#55ffff", c: "#ff5555", d: "#ff55ff", e: "#ffff55", f: "#ffffff" };
+    const STYLES = { l: ["Bold", "font-weight:700"], o: ["Italic", "font-style:italic"], n: ["Underline", "text-decoration:underline"], m: ["Strike", "text-decoration:line-through"] };
+
+    const readMotd = () => ((data.files["server.properties"] || "").match(/^motd=(.*)$/m)?.[1] ?? "A BlockHost server")
+        .replace(/\\u00a7/gi, "§").replace(/\\n/g, "\n");
+
+    function writeMotd(text) {
+        const line = "motd=" + text.split("\n").slice(0, 2).join("\\n");
+        const file = data.files["server.properties"] || "";
+        data.files["server.properties"] = /^motd=.*$/m.test(file) ? file.replace(/^motd=.*$/m, () => line) : line + "\n" + file;
+    }
+
+    function motdHTML(text) {
+        return text.split("\n").slice(0, 2).map(line => {
+            let color = "#aaaaaa", styles = new Set();
+            return "<div>" + line.split(/(§[0-9a-fk-or])/i).map(part => {
+                if (/^§[0-9a-fk-or]$/i.test(part)) {
+                    const code = part[1].toLowerCase();
+                    if (COLORS[code]) { color = COLORS[code]; styles = new Set(); }
+                    else if (code === "r") { color = "#aaaaaa"; styles = new Set(); }
+                    else if (STYLES[code]) styles.add(code);
+                    return "";
+                }
+                const decoration = ["n", "m"].filter(c => styles.has(c)).map(c => c === "n" ? "underline" : "line-through").join(" ");
+                const css = `color:${color};` + (styles.has("l") ? "font-weight:700;" : "") + (styles.has("o") ? "font-style:italic;" : "") + (decoration ? `text-decoration:${decoration};` : "");
+                return part ? `<span style="${css}">${esc(part)}</span>` : "";
+            }).join("") + "</div>";
+        }).join("");
+    }
+
+    function motdCard() {
+        const text = readMotd();
+        const codeButton = (code, label, style) =>
+            `<button type="button" class="motd-code" data-code="§${code}" title="${label}" aria-label="${label}" style="${style}">${code in COLORS ? "" : label}</button>`;
+        return card("MOTD editor", "The message players see in their server list. Up to 2 lines.",
+            `<div class="motd-preview"><b>${esc(data.startup.title)}</b><div id="motdPreview">${motdHTML(text)}</div></div>`
+            + `<div class="motd-tools">${Object.entries(COLORS).map(([c, hex]) => codeButton(c, "Color " + c, "background:" + hex)).join("")}</div>`
+            + `<div class="motd-tools">${Object.entries(STYLES).map(([c, [label, css]]) => codeButton(c, label, css)).join("")}${codeButton("r", "Reset", "")}</div>`
+            + `<textarea id="motdInput" rows="2" maxlength="120" aria-label="MOTD text" spellcheck="false">${esc(text)}</textarea>`
+            + `<div class="console-form">${btn("saveMotd", "Save MOTD")}</div>`);
+    }
+
     const views = {
         Files: () => card("File manager", "Demo files, saved in this browser.",
             Object.keys(data.files).sort().map(f => row(f, `${data.files[f].length} characters`, btn("edit", "Edit", f) + btn("delFile", "Delete", f))).join("")
@@ -78,8 +122,9 @@
         Network: () => card("Network", "An address is assigned once a real node is connected.",
             row("Server address", "Not assigned", "") + row("Default port", server.game === "rust" ? "28015" : "25565", "")),
 
-        Startup: () => card("Startup", "Basic server settings (demo).",
-            form("startup", `<input name="title" value="${esc(data.startup.title)}" aria-label="Server title" maxlength="60" required><input name="slots" type="number" min="1" max="500" value="${esc(data.startup.slots)}" aria-label="Player slots" required><input name="version" value="${esc(data.startup.version)}" aria-label="Game version" maxlength="20" required>`, "Save settings")),
+        Settings: () => card("Settings", "Basic server settings (demo).",
+            form("startup", `<input name="title" value="${esc(data.startup.title)}" aria-label="Server title" maxlength="60" required><input name="slots" type="number" min="1" max="500" value="${esc(data.startup.slots)}" aria-label="Player slots" required><input name="version" value="${esc(data.startup.version)}" aria-label="Game version" maxlength="20" required>`, "Save settings"))
+            + (server.game === "rust" ? "" : motdCard()),
 
         Renewal: () => {
             const left = Math.max(0, Math.ceil((data.expires - Date.now()) / DAY));
@@ -97,6 +142,10 @@
     };
 
     function render() {
+        $("panelName").textContent = $("sidebarName").textContent = data.startup.title;
+        $("panelMeta").textContent = `${getGameName(server.game)} · ${server.planName || "Demo plan"}`;
+        $("sidebarStatus").textContent = "Offline (demo)";
+        $("panelMessage").hidden = true;
         TABS.forEach(t => panes[t].hidden = t !== tab);
         nav.querySelectorAll("button").forEach(b => b.classList.toggle("selected", b.dataset.tab === tab));
         if (views[tab]) panes[tab].innerHTML = views[tab]();
@@ -121,6 +170,7 @@
         backup: () => { data.backups = [{ at: Date.now(), files: { ...data.files } }, ...data.backups].slice(0, 5); },
         restore: i => { if (confirm("Replace current files with this backup?")) { data.files = { ...data.backups[i].files }; editing = null; } },
         delBackup: i => { if (confirm("Delete this backup?")) data.backups.splice(i, 1); },
+        saveMotd: () => { writeMotd($("motdInput").value); showToast("MOTD saved."); },
         claim: () => {
             const w = wallet(), today = new Date().toDateString();
             if (w.claimed === today) return showToast("Already claimed today.");
@@ -142,6 +192,22 @@
         actions[button.dataset.act](button.dataset.id);
         save();
         render();
+    });
+
+    content.addEventListener("input", event => {
+        if (event.target.id !== "motdInput") return;
+        const lines = event.target.value.split("\n");
+        if (lines.length > 2) event.target.value = lines.slice(0, 2).join("\n");
+        $("motdPreview").innerHTML = motdHTML(event.target.value);
+    });
+
+    content.addEventListener("click", event => {
+        const button = event.target.closest("[data-code]");
+        if (!button) return;
+        const input = $("motdInput");
+        input.setRangeText(button.dataset.code, input.selectionStart, input.selectionEnd, "end");
+        input.focus();
+        input.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
     content.addEventListener("submit", event => {
@@ -167,7 +233,7 @@
             editing = path;
         }
         if (type === "schedule") data.schedules.push({ ...values, on: true });
-        if (type === "startup") { data.startup = values; showToast("Settings saved."); }
+        if (type === "startup") { data.startup = { ...data.startup, ...values }; showToast("Settings saved."); }
         save();
         render();
     });
