@@ -25,9 +25,7 @@
       padding: 0;
     }
 
-    html {
-      scroll-behavior: smooth;
-    }
+    html { scroll-behavior: smooth; }
 
     body {
       font-family: Arial, Helvetica, sans-serif;
@@ -41,9 +39,7 @@
       text-decoration: none;
     }
 
-    button {
-      font: inherit;
-    }
+    button { font: inherit; }
 
     .container {
       width: min(1120px, 92%);
@@ -82,9 +78,7 @@
       object-fit: contain;
     }
 
-    .logo span {
-      color: var(--primary);
-    }
+    .logo span { color: var(--primary); }
 
     .nav-links {
       display: flex;
@@ -94,9 +88,7 @@
       font-size: 14px;
     }
 
-    .nav-links a:hover {
-      color: var(--text);
-    }
+    .nav-links a:hover { color: var(--text); }
 
     .button {
       display: inline-flex;
@@ -158,9 +150,7 @@
       margin: 0 auto 22px;
     }
 
-    .hero h1 span {
-      color: var(--primary);
-    }
+    .hero h1 span { color: var(--primary); }
 
     .hero p {
       max-width: 620px;
@@ -176,9 +166,7 @@
       gap: 12px;
     }
 
-    section {
-      padding: 75px 0;
-    }
+    section { padding: 75px 0; }
 
     .section-heading {
       text-align: center;
@@ -190,9 +178,7 @@
       margin-bottom: 10px;
     }
 
-    .section-heading p {
-      color: var(--muted);
-    }
+    .section-heading p { color: var(--muted); }
 
     .games {
       display: grid;
@@ -228,9 +214,7 @@
       margin-bottom: 20px;
     }
 
-    .plans-section {
-      background: #0c1220;
-    }
+    .plans-section { background: #0c1220; }
 
     .plan-status {
       text-align: center;
@@ -287,9 +271,7 @@
       margin-bottom: 20px;
     }
 
-    .plan-card .button {
-      width: 100%;
-    }
+    .plan-card .button { width: 100%; }
 
     .features {
       display: grid;
@@ -304,9 +286,7 @@
       border-radius: 12px;
     }
 
-    .feature h3 {
-      margin-bottom: 9px;
-    }
+    .feature h3 { margin-bottom: 9px; }
 
     .feature p {
       color: var(--muted);
@@ -365,39 +345,27 @@
         padding: 14px 0;
       }
 
-      .games,
-      .features {
-        grid-template-columns: 1fr;
-      }
+      .games, .features { grid-template-columns: 1fr; }
 
-      .hero {
-        padding: 65px 0;
-      }
+      .hero { padding: 65px 0; }
 
       .hero-logo {
         width: 145px;
         height: 145px;
       }
 
-      .hero h1 {
-        letter-spacing: -1px;
-      }
+      .hero h1 { letter-spacing: -1px; }
 
-      .section-heading h2 {
-        font-size: 28px;
-      }
+      .section-heading h2 { font-size: 28px; }
     }
 
     @media (max-width: 430px) {
-      .nav-links a:not(.button) {
-        display: none;
-      }
+      .nav-links a:not(.button) { display: none; }
     }
   </style>
 </head>
 
 <body>
-
   <header>
     <div class="container navbar">
       <a href="./index.html" class="logo">
@@ -409,16 +377,16 @@
         <a href="#games">Games</a>
         <a href="#plans">Plans</a>
         <a href="#features">Features</a>
-        <a href="./login.html" class="button">Login / Register</a>
+        <a href="./login.html" class="button" id="accountButton">
+          Login / Register
+        </a>
       </nav>
     </div>
   </header>
 
   <main>
-
     <section class="hero">
       <div class="container">
-
         <img
           src="./assets/logo.png"
           alt="BlockHost Logo"
@@ -439,22 +407,21 @@
 
         <div class="hero-actions">
           <a href="#games" class="button">Explore Hosting</a>
-          <a href="./login.html" class="button secondary">Get Started</a>
+          <a href="./login.html" class="button secondary account-link">
+            Get Started
+          </a>
         </div>
-
       </div>
     </section>
 
     <section id="games">
       <div class="container">
-
         <div class="section-heading">
           <h2>Choose Your Game</h2>
           <p>Find the right hosting solution for your server.</p>
         </div>
 
         <div class="games">
-
           <article class="game-card">
             <div class="game-icon">⛏️</div>
             <h3>Minecraft Hosting</h3>
@@ -478,14 +445,12 @@
               View Rust Plans
             </a>
           </article>
-
         </div>
       </div>
     </section>
 
     <section id="plans" class="plans-section">
       <div class="container">
-
         <div class="section-heading">
           <h2>Our Hosting Plans</h2>
           <p>Choose a plan that fits your needs.</p>
@@ -496,20 +461,17 @@
         </div>
 
         <div class="plans" id="plansContainer"></div>
-
       </div>
     </section>
 
     <section id="features">
       <div class="container">
-
         <div class="section-heading">
           <h2>Why BlockHost?</h2>
           <p>Everything you need to run your game server.</p>
         </div>
 
         <div class="features">
-
           <article class="feature">
             <h3>⚡ Powerful Performance</h3>
             <p>
@@ -530,23 +492,21 @@
               Create and manage servers for your friends and community.
             </p>
           </article>
-
         </div>
       </div>
     </section>
 
     <section>
       <div class="container">
-
         <div class="cta">
           <h2>Ready to start hosting?</h2>
           <p>Create your BlockHost account and explore our hosting plans.</p>
-          <a href="./login.html" class="button">Create Your Account</a>
+          <a href="./login.html" class="button account-link">
+            Create Your Account
+          </a>
         </div>
-
       </div>
     </section>
-
   </main>
 
   <footer>
@@ -556,10 +516,11 @@
     </div>
   </footer>
 
-  <!-- Load API before homepage JavaScript -->
   <script src="./api.js"></script>
 
   <script>
+    "use strict";
+
     const plansContainer = document.getElementById("plansContainer");
     const planStatus = document.getElementById("planStatus");
 
@@ -567,6 +528,35 @@
 
     document.getElementById("currentYear").textContent =
       new Date().getFullYear();
+
+    // Update all account buttons based on the current login session.
+    function updateAccountLinks(isLoggedIn) {
+      const accountButton = document.getElementById("accountButton");
+      const accountLinks = document.querySelectorAll(".account-link");
+
+      if (isLoggedIn) {
+        accountButton.href = "./panel.html";
+        accountButton.textContent = "Dashboard";
+
+        accountLinks.forEach(link => {
+          link.href = "./panel.html";
+          link.textContent = "Dashboard";
+        });
+      } else {
+        accountButton.href = "./login.html";
+        accountButton.textContent = "Login / Register";
+
+        accountLinks.forEach(link => {
+          link.href = "./login.html";
+          link.textContent = "Get Started";
+        });
+
+        const ctaLink = document.querySelector(".cta .account-link");
+        if (ctaLink) {
+          ctaLink.textContent = "Create Your Account";
+        }
+      }
+    }
 
     function selectGame(game) {
       selectedGame = game;
@@ -633,7 +623,7 @@
 
       planStatus.textContent = `Available ${selectedGame} hosting plans`;
 
-      plans.forEach((plan) => {
+      plans.forEach(plan => {
         const name = plan.name || "Hosting Plan";
         const description = plan.description || "Game server hosting";
         const price = formatPrice(plan);
@@ -663,7 +653,7 @@
         details.textContent = `${memory} · ${storage}`;
 
         const button = document.createElement("a");
-        button.className = "button";
+        button.className = "button account-link";
         button.href = "./login.html";
         button.textContent = "Get Started";
 
@@ -677,6 +667,12 @@
 
         plansContainer.appendChild(card);
       });
+
+      // Apply the current session state to newly created plan buttons.
+      const loggedIn = document.getElementById("accountButton")
+        .href.endsWith("/panel.html");
+
+      updateAccountLinks(loggedIn);
     }
 
     async function loadPlans(game = selectedGame) {
@@ -702,17 +698,14 @@
     }
 
     async function initializeHomepage() {
-
-      // api.js declares const BlockHostAPI.
-      // It must be accessed directly, not through window.BlockHostAPI.
+      // Default to logged out until the session is verified.
+      updateAccountLinks(false);
 
       if (
         typeof BlockHostAPI === "undefined" ||
         typeof BlockHostAPI.availablePlans !== "function"
       ) {
-        console.error(
-          "BlockHostAPI is missing. Check that api.js loads before this script."
-        );
+        console.error("BlockHostAPI is missing. Check that api.js loads correctly.");
 
         planStatus.innerHTML =
           '<div class="error-message">The API script could not be loaded. Please check api.js.</div>';
@@ -720,11 +713,21 @@
         return;
       }
 
+      // Restore and verify the existing login session.
+      if (typeof BlockHostAPI.restoreSession === "function") {
+        try {
+          const user = await BlockHostAPI.restoreSession();
+          updateAccountLinks(Boolean(user));
+        } catch (error) {
+          console.error("Could not restore login session:", error);
+          updateAccountLinks(false);
+        }
+      }
+
       await loadPlans("minecraft");
     }
 
     initializeHomepage();
   </script>
-
 </body>
 </html>
