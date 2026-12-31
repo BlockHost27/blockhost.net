@@ -1,416 +1,200 @@
-
 "use strict";
 
+// Social login and account linking: Google, Microsoft, GitHub, Discord
 const express = require("express");
 const crypto = require("crypto");
 const { createClient } = require("@libsql/client");
-const rateLimit = require("express-rate-limit");
+const { authenticate, createSession, ensureDatabase } = require("./auth");
 
 const router = express.Router();
+const db = createClient({ url: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN });
+const API = process.env.PUBLIC_API_URL || "https://blockhost-api.onrender.com";
+const SITE = process.env.FRONTEND_URL; // full URL of login.html
 
-// TURSO DATABASE CONNECTION
-if (!process.env.TURSO_DATABASE_URL || !process.env.TURSO_AUTH_TOKEN) {
-    throw new Error("Missing Turso database configuration.");
-}
-
-const db = createClient({
-    url: process.env.TURSO_DATABASE_URL,
-    authToken: process.env.TURSO_AUTH_TOKEN
-});
-
-// DATABASE INITIALIZATION AND MIGRATIONS
-let dbReady;
-
-function ensureDatabase() {
-    if (!dbReady) {
-        dbReady = (async () => {
-            await db.execute("PRAGMA foreign_keys = ON");
-
-            await db.execute(`
-                CREATE TABLE IF NOT EXISTS users (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    username TEXT NOT NULL UNIQUE,
-                    password_hash TEXT NOT NULL,
-                    password_salt TEXT NOT NULL,
-                    created_at TEXT DEFAULT CURRENT_TIMESTAMP
-                )
-            `);
-
-            // Add email column to existing installations.
-            // Existing users keep their accounts and receive NULL.
-            const columns = await db.execute(
-                "PRAGMA table_info(users)"
-            );
-
-            const hasEmailColumn = columns.rows.some(
-                column => column.name === "email"
-            );
-
-            if (!hasEmailColumn) {
-                await db.execute(
-                    "ALTER TABLE users ADD COLUMN email TEXT"
-                );
-            }
-
-            // Existing accounts may have NULL email.
-            // New accounts must use a unique email address.
-            await db.execute(`
-                CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique
-                ON users(email)
-                WHERE email IS NOT NULL AND email <> ''
-            `);
-
-            await db.execute(`
-                CREATE TABLE IF NOT EXISTS sessions (
-                    token_hash TEXT PRIMARY KEY,
-                    user_id INTEGER NOT NULL,
-                    expires_at INTEGER NOT NULL,
-                    FOREIGN KEY(user_id) REFERENCES users(id)
-                )
-            `);
-
-            // Prepared for future Google, Microsoft, GitHub and Discord login.
-            await db.execute(`
-                CREATE TABLE IF NOT EXISTS oauth_accounts (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    provider TEXT NOT NULL,
-                    provider_user_id TEXT NOT NULL,
-                    user_id INTEGER NOT NULL,
-                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                    UNIQUE(provider, provider_user_id),
-                    FOREIGN KEY(user_id) REFERENCES users(id)
-                        ON DELETE CASCADE
-                )
-            `);
-        })();
+const PROVIDERS = {
+    google: {
+        authorize: "https://accounts.google.com/o/oauth2/v2/auth",
+        token: "https://oauth2.googleapis.com/token",
+        user: "https://openidconnect.googleapis.com/v1/userinfo",
+        scope: "openid email profile",
+        profile: u => ({ id: u.sub, name: u.name, email: u.email_verified ? u.email : null })
+    },
+    microsoft: {
+        authorize: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+        token: "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+        user: "https://graph.microsoft.com/oidc/userinfo",
+        scope: "openid email profile",
+        profile: u => ({ id: u.sub, name: u.name, email: null })
+    },
+    github: {
+        authorize: "https://github.com/login/oauth/authorize",
+        token: "https://github.com/login/oauth/access_token",
+        user: "https://api.github.com/user",
+        scope: "read:user",
+        profile: u => ({ id: u.id, name: u.login, email: null })
+    },
+    discord: {
+        authorize: "https://discord.com/oauth2/authorize",
+        token: "https://discord.com/api/oauth2/token",
+        user: "https://discord.com/api/users/@me",
+        scope: "identify email",
+        profile: u => ({ id: u.id, name: u.username, email: u.verified ? u.email : null })
     }
-
-    return dbReady;
-}
-
-// LOGIN RATE LIMITER
-const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: {
-        error: "Too many login attempts. Try again later."
-    }
-});
-
-// PASSWORD HASHING
-function hashPassword(password, salt) {
-    return crypto.scryptSync(password, salt, 64).toString("hex");
-}
-
-// TOKEN HASHING
-function hashToken(token) {
-    return crypto.createHash("sha256").update(token).digest("hex");
-}
-
-// CREATE SESSION
-async function createSession(userId) {
-    const token = crypto.randomBytes(32).toString("hex");
-    const tokenHash = hashToken(token);
-    const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
-
-    await db.execute({
-        sql: `
-            INSERT INTO sessions (token_hash, user_id, expires_at)
-            VALUES (?, ?, ?)
-        `,
-        args: [tokenHash, userId, expiresAt]
-    });
-
-    return token;
-}
-
-// REGISTER
-router.post("/register", loginLimiter, async (req, res) => {
-    try {
-        await ensureDatabase();
-
-        const { username, email, password } = req.body;
-
-        if (
-            typeof username !== "string" ||
-            !/^[a-zA-Z0-9_]{3,20}$/.test(username)
-        ) {
-            return res.status(400).json({
-                error: "Username must be 3–20 characters."
-            });
-        }
-
-        if (
-            typeof email !== "string" ||
-            email.trim().length > 254 ||
-            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-        ) {
-            return res.status(400).json({
-                error: "Please enter a valid email address."
-            });
-        }
-
-        if (
-            typeof password !== "string" ||
-            password.length < 12 ||
-            password.length > 128
-        ) {
-            return res.status(400).json({
-                error: "Password must be 12–128 characters."
-            });
-        }
-
-        const normalizedEmail = email.trim().toLowerCase();
-
-        const existing = await db.execute({
-            sql: `
-                SELECT id
-                FROM users
-                WHERE username = ? OR email = ?
-            `,
-            args: [username, normalizedEmail]
-        });
-
-        if (existing.rows.length > 0) {
-            const usernameExists = existing.rows.some(
-                user => String(user.id)
-            );
-
-            const usernameResult = await db.execute({
-                sql: "SELECT id FROM users WHERE username = ?",
-                args: [username]
-            });
-
-            if (usernameResult.rows.length > 0) {
-                return res.status(409).json({
-                    error: "Username already exists."
-                });
-            }
-
-            return res.status(409).json({
-                error: "Email address is already registered."
-            });
-        }
-
-        const salt = crypto.randomBytes(16).toString("hex");
-        const passwordHash = hashPassword(password, salt);
-
-        const result = await db.execute({
-            sql: `
-                INSERT INTO users (
-                    username,
-                    email,
-                    password_hash,
-                    password_salt
-                )
-                VALUES (?, ?, ?, ?)
-                RETURNING id
-            `,
-            args: [
-                username,
-                normalizedEmail,
-                passwordHash,
-                salt
-            ]
-        });
-
-        return res.status(201).json({
-            message: "Account created successfully.",
-            user: {
-                id: Number(result.rows[0].id),
-                username,
-                email: normalizedEmail
-            }
-        });
-
-    } catch (error) {
-        if (
-            error.message &&
-            error.message.includes("UNIQUE constraint failed")
-        ) {
-            return res.status(409).json({
-                error: "Username or email address is already registered."
-            });
-        }
-
-        console.error("Registration error:", error);
-
-        return res.status(500).json({
-            error: "Registration failed."
-        });
-    }
-});
-
-// LOGIN
-router.post("/login", loginLimiter, async (req, res) => {
-    try {
-        await ensureDatabase();
-
-        const { username, password } = req.body;
-
-        if (
-            typeof username !== "string" ||
-            typeof password !== "string"
-        ) {
-            return res.status(400).json({
-                error: "Username and password are required."
-            });
-        }
-
-        const result = await db.execute({
-            sql: "SELECT * FROM users WHERE username = ?",
-            args: [username]
-        });
-
-        const user = result.rows[0];
-
-        if (!user) {
-            return res.status(401).json({
-                error: "Invalid username or password."
-            });
-        }
-
-        const attemptedHash = Buffer.from(
-            hashPassword(password, user.password_salt),
-            "hex"
-        );
-
-        const storedHash = Buffer.from(
-            user.password_hash,
-            "hex"
-        );
-
-        if (
-            attemptedHash.length !== storedHash.length ||
-            !crypto.timingSafeEqual(attemptedHash, storedHash)
-        ) {
-            return res.status(401).json({
-                error: "Invalid username or password."
-            });
-        }
-
-        const token = await createSession(user.id);
-
-        return res.json({
-            token,
-            user: {
-                id: Number(user.id),
-                username: user.username,
-                email: user.email || null
-            }
-        });
-
-    } catch (error) {
-        console.error("Login error:", error);
-
-        return res.status(500).json({
-            error: "Login failed."
-        });
-    }
-});
-
-// AUTHENTICATION MIDDLEWARE
-async function authenticate(req, res, next) {
-    try {
-        await ensureDatabase();
-
-        const authorization = req.headers.authorization || "";
-
-        if (!authorization.startsWith("Bearer ")) {
-            return res.status(401).json({
-                error: "Authentication required."
-            });
-        }
-
-        const token = authorization.slice(7);
-
-        if (!/^[a-f0-9]{64}$/i.test(token)) {
-            return res.status(401).json({
-                error: "Invalid session."
-            });
-        }
-
-        const tokenHash = hashToken(token);
-
-        const result = await db.execute({
-            sql: `
-                SELECT
-                    sessions.user_id,
-                    sessions.expires_at,
-                    users.username,
-                    users.email
-                FROM sessions
-                JOIN users ON users.id = sessions.user_id
-                WHERE sessions.token_hash = ?
-            `,
-            args: [tokenHash]
-        });
-
-        const session = result.rows[0];
-
-        if (!session || Number(session.expires_at) < Date.now()) {
-            if (session) {
-                await db.execute({
-                    sql: "DELETE FROM sessions WHERE token_hash = ?",
-                    args: [tokenHash]
-                });
-            }
-
-            return res.status(401).json({
-                error: "Session expired. Please log in again."
-            });
-        }
-
-        req.user = {
-            id: Number(session.user_id),
-            username: session.username,
-            email: session.email || null
-        };
-
-        return next();
-
-    } catch (error) {
-        console.error("Authentication error:", error);
-
-        return res.status(500).json({
-            error: "Authentication failed."
-        });
-    }
-}
-
-// CURRENT USER
-router.get("/me", authenticate, (req, res) => {
-    res.json({
-        user: req.user
-    });
-});
-
-// LOGOUT
-router.post("/logout", authenticate, async (req, res) => {
-    try {
-        const token = req.headers.authorization.slice(7);
-
-        await db.execute({
-            sql: "DELETE FROM sessions WHERE token_hash = ?",
-            args: [hashToken(token)]
-        });
-
-        return res.json({
-            message: "Logged out successfully."
-        });
-
-    } catch (error) {
-        console.error("Logout error:", error);
-
-        return res.status(500).json({
-            error: "Logout failed."
-        });
-    }
-});
-
-module.exports = {
-    router,
-    authenticate
 };
+
+// Short-lived, single-use values (10 minutes)
+const states = new Map(), codes = new Map();
+function put(map, value) {
+    for (const [key, item] of map) if (item.expires < Date.now()) map.delete(key);
+    const key = crypto.randomBytes(24).toString("hex");
+    map.set(key, { ...value, expires: Date.now() + 600000 });
+    return key;
+}
+function take(map, key) {
+    const item = map.get(key);
+    map.delete(key);
+    return item && item.expires > Date.now() ? item : null;
+}
+
+let ready;
+function tables() {
+    return ready ||= (async () => {
+        await ensureDatabase();
+        await db.execute(`CREATE TABLE IF NOT EXISTS identities (
+            provider TEXT NOT NULL, provider_id TEXT NOT NULL, user_id INTEGER NOT NULL,
+            PRIMARY KEY (provider, provider_id), UNIQUE (provider, user_id))`);
+        await db.execute("CREATE TABLE IF NOT EXISTS social_only (user_id INTEGER PRIMARY KEY)");
+    })().catch(error => { ready = null; throw error; });
+}
+const run = async (sql, args = []) => { await tables(); return db.execute({ sql, args }); };
+const userId = req => req.user.id;
+const configured = name => Object.hasOwn(PROVIDERS, name) && SITE && process.env[`${name.toUpperCase()}_CLIENT_ID`];
+const validNonce = nonce => typeof nonce === "string" && /^[a-f0-9-]{32,64}$/i.test(nonce);
+
+function authorizeURL(name, nonce, linkUser = null) {
+    const p = PROVIDERS[name];
+    return `${p.authorize}?${new URLSearchParams({
+        client_id: process.env[`${name.toUpperCase()}_CLIENT_ID`],
+        redirect_uri: `${API}/api/auth/${name}/callback`,
+        response_type: "code",
+        scope: p.scope,
+        state: put(states, { name, nonce, linkUser })
+    })}`;
+}
+
+router.get("/identities", authenticate, async (req, res, next) => {
+    try {
+        const result = await run("SELECT provider FROM identities WHERE user_id = ?", [userId(req)]);
+        res.json({ providers: result.rows.map(row => row.provider) });
+    } catch (error) { next(error); }
+});
+
+router.delete("/identities/:provider", authenticate, async (req, res, next) => {
+    try {
+        const social = await run("SELECT 1 FROM social_only WHERE user_id = ?", [userId(req)]);
+        const linked = await run("SELECT provider FROM identities WHERE user_id = ?", [userId(req)]);
+        if (social.rows.length && linked.rows.length < 2) {
+            return res.status(400).json({ error: "This is your only way to log in." });
+        }
+        await run("DELETE FROM identities WHERE user_id = ? AND provider = ?", [userId(req), req.params.provider]);
+        res.json({ success: true });
+    } catch (error) { next(error); }
+});
+
+router.post("/:provider/link", authenticate, (req, res) => {
+    const { nonce } = req.body;
+    if (!configured(req.params.provider) || !validNonce(nonce)) {
+        return res.status(400).json({ error: "This provider is not available." });
+    }
+    res.json({ url: authorizeURL(req.params.provider, nonce, userId(req)) });
+});
+
+router.get("/:provider", (req, res, next) => {
+    const name = req.params.provider;
+    if (!Object.hasOwn(PROVIDERS, name)) return next();
+    if (!configured(name) || !validNonce(req.query.nonce)) {
+        return res.status(400).json({ error: "This provider is not available." });
+    }
+    res.redirect(authorizeURL(name, req.query.nonce));
+});
+
+router.get("/:provider/callback", async (req, res) => {
+    const name = req.params.provider;
+    const pending = take(states, String(req.query.state));
+    const back = hash => SITE ? res.redirect(`${SITE}#${new URLSearchParams(hash)}`) : res.status(503).end();
+    if (!pending || pending.name !== name || !req.query.code) return back({ error: "Login was cancelled or expired." });
+    try {
+        const p = PROVIDERS[name];
+        const tokenResponse = await fetch(p.token, {
+            method: "POST",
+            headers: { Accept: "application/json" },
+            body: new URLSearchParams({
+                client_id: process.env[`${name.toUpperCase()}_CLIENT_ID`],
+                client_secret: process.env[`${name.toUpperCase()}_CLIENT_SECRET`],
+                code: String(req.query.code),
+                grant_type: "authorization_code",
+                redirect_uri: `${API}/api/auth/${name}/callback`
+            }),
+            signal: AbortSignal.timeout(10000)
+        });
+        const { access_token } = await tokenResponse.json();
+        if (!access_token) throw new Error("No access token");
+        const userResponse = await fetch(p.user, {
+            headers: { Authorization: `Bearer ${access_token}`, "User-Agent": "BlockHost" },
+            signal: AbortSignal.timeout(10000)
+        });
+        const profile = p.profile(await userResponse.json());
+        if (!userResponse.ok || !profile.id) throw new Error("No profile");
+        back({ code: put(codes, { name, profile, nonce: pending.nonce, linkUser: pending.linkUser }) });
+    } catch (error) {
+        console.error("OAuth callback error:", error.message);
+        back({ error: "Could not log in with that account." });
+    }
+});
+
+async function finish({ name, profile }, linkUser, res) {
+    const providerId = String(profile.id);
+    const found = await run("SELECT user_id FROM identities WHERE provider = ? AND provider_id = ?", [name, providerId]);
+    let id = found.rows[0]?.user_id;
+
+    if (linkUser) {
+        if (id && String(id) !== String(linkUser)) return res.status(409).json({ error: "That account is linked to another user." });
+        if (!id) await run("INSERT INTO identities (provider, provider_id, user_id) VALUES (?, ?, ?)", [name, providerId, linkUser]);
+        return res.json({ linked: name });
+    }
+
+    if (!id) {
+        const email = profile.email?.toLowerCase() || null;
+        if (email && (await run("SELECT id FROM users WHERE email = ?", [email])).rows.length) {
+            return res.status(409).json({ error: "You already have an account. Log in with your password, then link this provider." });
+        }
+        const base = String(profile.name || name).replace(/[^a-zA-Z0-9_]/g, "").slice(0, 13) || name;
+        const username = `${base}_${crypto.randomBytes(3).toString("hex")}`;
+        // Random values: this account has no usable password
+        const created = await run(
+            "INSERT INTO users (username, email, password_hash, password_salt) VALUES (?, ?, ?, ?) RETURNING id",
+            [username, email, crypto.randomBytes(64).toString("hex"), crypto.randomBytes(16).toString("hex")]);
+        id = created.rows[0].id;
+        await run("INSERT INTO identities (provider, provider_id, user_id) VALUES (?, ?, ?)", [name, providerId, id]);
+        await run("INSERT INTO social_only (user_id) VALUES (?)", [id]);
+    }
+
+    const user = (await run("SELECT username FROM users WHERE id = ?", [id])).rows[0];
+    res.json({ token: await createSession(id), user: { id: Number(id), username: user.username } });
+}
+
+router.post("/oauth/exchange", (req, res) => {
+    const pending = take(codes, String(req.body.code));
+    if (!pending || pending.nonce !== req.body.nonce) return res.status(400).json({ error: "Login expired. Please try again." });
+    const complete = linkUser => finish(pending, linkUser, res).catch(error => {
+        console.error("OAuth exchange error:", error);
+        res.status(500).json({ error: "Could not complete login." });
+    });
+    if (!pending.linkUser) return complete(null);
+    // Linking needs the same user to still be logged in
+    authenticate(req, res, () => String(userId(req)) === String(pending.linkUser)
+        ? complete(pending.linkUser)
+        : res.status(403).json({ error: "Log in to the same account to link it." }));
+});
+
+module.exports = { router };
