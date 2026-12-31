@@ -2,355 +2,678 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BlockHost – Free server hosting</title>
-<meta name="description" content="Free Minecraft and Rust server hosting.">
-<link rel="icon" href="assets/IMG_0979.jpeg">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="BlockHost - Powerful and reliable game server hosting for Minecraft and Rust.">
+  <title>BlockHost - Game Server Hosting</title>
 
-<style>
-:root{--bg:#0b0f1a;--card:#121829;--line:#222b45;--text:#eef2ff;--dim:#94a0bd;--a:#5ed3f8;--b:#3b6cf0}
-*{margin:0;padding:0;box-sizing:border-box}
-[hidden]{display:none!important}
-html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:inherit;text-decoration:none}
-.wrap{max-width:1120px;margin:auto;padding:0 20px}
-header{position:sticky;top:0;z-index:9;background:#0b0f1ae6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav{display:flex;align-items:center;justify-content:space-between;height:68px;gap:14px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.3rem}
-.logo img{height:36px}
-.links{display:flex;gap:28px;color:var(--dim)}
-.links a:hover{color:var(--text)}
-.btn{display:inline-block;padding:11px 22px;border-radius:10px;font-weight:600;text-align:center;border:1px solid var(--line);transition:.2s;cursor:pointer}
-.btn:hover{transform:translateY(-2px);border-color:var(--a)}
-.primary{background:linear-gradient(135deg,var(--a),var(--b));border-color:transparent;color:#06101f}
-.hero{text-align:center;padding:90px 0 70px;background:radial-gradient(ellipse at top,#3b6cf040,transparent 65%)}
-.hero>.wrap>img{width:110px;animation:float 4s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-10px)}}
-h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.1;margin:22px 0 18px;letter-spacing:-.02em}
-h1 em{font-style:normal;background:linear-gradient(135deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{color:var(--dim);max-width:580px;margin:0 auto 30px;font-size:1.1rem}
-.actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-.games{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:50px}
-.games span{padding:7px 14px;border:1px solid var(--line);border-radius:99px;color:var(--dim);font-size:.9rem;background:var(--card)}
-section{padding:70px 0;scroll-margin-top:60px}
-h2{text-align:center;font-size:2rem;margin-bottom:8px}
-.sub{text-align:center;color:var(--dim);margin-bottom:40px}
-.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px}
-.card p{color:var(--dim)}
-.ico{font-size:1.8rem;margin-bottom:8px}
-.plan{display:flex;flex-direction:column;position:relative}
-.hot{border-color:var(--a);box-shadow:0 0 40px #3b6cf045}
-.tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--a);color:#06101f;font-size:.75rem;font-weight:700;padding:3px 12px;border-radius:99px}
-.price{font-size:2.4rem;font-weight:800;margin:14px 0}
-.price small{font-size:.9rem;color:var(--dim);font-weight:400}
-ul{list-style:none;margin-bottom:24px;flex:1}
-li::before{content:"✓";color:var(--a);margin-right:10px}
-details{max-width:700px;margin:0 auto 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
-summary{cursor:pointer;font-weight:600}
-details p{color:var(--dim);margin-top:10px}
-.cta{text-align:center;padding:50px 20px;background:linear-gradient(135deg,#16244d,#122a42)}
-.cta p{margin-bottom:22px}
-footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);text-align:center;font-size:.9rem}
-#features .grid{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
-#plansLoading,#plansError{grid-column:1/-1;text-align:center;color:var(--dim);padding:30px 15px}
-.plan ul li{margin-bottom:5px}
-#plansGrid .plan{min-width:0}
-.nav-actions{display:flex;align-items:center;gap:10px}
-@media(max-width:700px){.links{display:none}nav{gap:8px}.nav-actions .btn{padding:9px 12px;font-size:13px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}html{scroll-behavior:auto}}
-</style>
+  <style>
+    :root {
+      --background: #090d18;
+      --surface: #111827;
+      --surface-light: #192338;
+      --primary: #35d07f;
+      --primary-dark: #20a963;
+      --text: #f5f7fb;
+      --muted: #9aa8bd;
+      --border: rgba(255,255,255,.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--background);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .container {
+      width: min(1120px, 92%);
+      margin: auto;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(9,13,24,.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .navbar {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .logo {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .logo span {
+      color: var(--primary);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 19px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #06140c;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-2px);
+    }
+
+    .button.secondary {
+      background: var(--surface-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .hero {
+      padding: 105px 0 90px;
+      text-align: center;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(53,208,127,.15), transparent 60%);
+    }
+
+    .hero-label {
+      display: inline-block;
+      padding: 7px 13px;
+      border: 1px solid rgba(53,208,127,.3);
+      border-radius: 30px;
+      color: var(--primary);
+      font-size: 13px;
+      margin-bottom: 22px;
+    }
+
+    .hero h1 {
+      font-size: clamp(38px, 7vw, 68px);
+      line-height: 1.08;
+      letter-spacing: -2px;
+      max-width: 850px;
+      margin: 0 auto 22px;
+    }
+
+    .hero h1 span {
+      color: var(--primary);
+    }
+
+    .hero p {
+      max-width: 620px;
+      margin: 0 auto 30px;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    section {
+      padding: 75px 0;
+    }
+
+    .section-heading {
+      text-align: center;
+      margin-bottom: 42px;
+    }
+
+    .section-heading h2 {
+      font-size: 34px;
+      margin-bottom: 10px;
+    }
+
+    .section-heading p {
+      color: var(--muted);
+    }
+
+    .games {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .game-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      transition: .2s;
+    }
+
+    .game-card:hover {
+      border-color: rgba(53,208,127,.5);
+      transform: translateY(-3px);
+    }
+
+    .game-icon {
+      font-size: 35px;
+      margin-bottom: 15px;
+    }
+
+    .game-card h3 {
+      font-size: 23px;
+      margin-bottom: 8px;
+    }
+
+    .game-card p {
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .plans-section {
+      background: #0c1220;
+    }
+
+    .plan-status {
+      text-align: center;
+      color: var(--muted);
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+
+    .plans {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+    }
+
+    .plan-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .plan-card h3 {
+      font-size: 21px;
+      margin-bottom: 8px;
+    }
+
+    .plan-description {
+      min-height: 42px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .plan-price {
+      font-size: 30px;
+      font-weight: 800;
+      margin: 20px 0;
+    }
+
+    .plan-price small {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .plan-details {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .plan-card .button {
+      width: 100%;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .feature {
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .feature h3 {
+      margin-bottom: 9px;
+    }
+
+    .feature p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .cta {
+      text-align: center;
+      background: linear-gradient(120deg, #102b21, #101a2d);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 55px 25px;
+    }
+
+    .cta h2 {
+      font-size: 32px;
+      margin-bottom: 12px;
+    }
+
+    .cta p {
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .footer-content {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .error-message {
+      color: #ff8585;
+      text-align: center;
+      padding: 18px;
+      background: rgba(255,80,80,.07);
+      border: 1px solid rgba(255,80,80,.2);
+      border-radius: 8px;
+    }
+
+    @media (max-width: 700px) {
+      .nav-links {
+        gap: 12px;
+        font-size: 12px;
+      }
+
+      .navbar {
+        flex-wrap: wrap;
+        padding: 14px 0;
+      }
+
+      .games,
+      .features {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        padding: 75px 0;
+      }
+
+      .hero h1 {
+        letter-spacing: -1px;
+      }
+
+      .section-heading h2 {
+        font-size: 28px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .nav-links a:not(.button) {
+        display: none;
+      }
+    }
+  </style>
 </head>
 
 <body>
-<header>
-<nav class="wrap">
-<a class="logo" href="index.html">
-<img src="assets/logo.png" alt="BlockHost Logo">
-</a>
 
-<div class="links">
-<a href="#features">Features</a>
-<a href="#pricing">Pricing</a>
-<a href="#faq">FAQ</a>
-</div>
+  <header>
+    <div class="container navbar">
+      <a href="./index.html" class="logo">Block<span>Host</span></a>
 
-<div class="nav-actions">
-<a class="btn primary" id="signupButton" href="login.html">Sign up</a>
-<a class="btn" id="adminPanelLink" href="admin.html" hidden>Admin Panel</a>
-<button class="btn" id="logoutButton" type="button" hidden>Logout</button>
-</div>
-</nav>
-</header>
+      <nav class="nav-links">
+        <a href="#games">Games</a>
+        <a href="#plans">Plans</a>
+        <a href="#features">Features</a>
+        <a href="./login.html" class="button">Login / Register</a>
+      </nav>
+    </div>
+  </header>
 
-<main>
-<div class="hero">
-<div class="wrap">
-<img src="assets/logo.png" alt="BlockHost Logo">
-<p>Create a server in your browser and invite your friends. Start for free and upgrade when you need more power.</p>
-<div class="actions">
-<a class="btn primary" href="login.html">Create free server</a>
-<a class="btn ghost" href="#pricing">View plans</a>
-</div>
-<div class="games">
-<span>Minecraft</span>
-<span>Rust</span>
-</div>
-</div>
-</div>
+  <main>
 
-<section id="features">
-<div class="wrap">
-<h2>Everything you need</h2>
-<p class="sub">Manage your server from one panel.</p>
-<div class="grid">
-<div class="card"><div class="ico">⚡</div><h3>Quick setup</h3><p>Pick a version, press start, and share your address.</p></div>
-<div class="card"><div class="ico">🧩</div><h3>Mods and plugins</h3><p>Paper, Fabric, Forge, NeoForge and Vanilla.</p></div>
-<div class="card"><div class="ico">🖥️</div><h3>Live console</h3><p>Run commands and watch logs from your browser.</p></div>
-<div class="card"><div class="ico">📁</div><h3>File manager</h3><p>Upload worlds and edit configs without extra software.</p></div>
-<div class="card"><div class="ico">💾</div><h3>Backups</h3><p>Save your world and roll back when something breaks.</p></div>
-<div class="card"><div class="ico">🛡️</div><h3>DDoS protection</h3><p>Keep your server reachable for your players.</p></div>
-</div>
-</div>
-</section>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-label">Reliable Game Server Hosting</div>
 
-<section id="pricing">
-<div class="wrap">
-<h2>Simple pricing</h2>
-<p class="sub">Free forever, or pay monthly for more.</p>
-<div class="grid" id="plansGrid">
-<div id="plansLoading">Loading plans...</div>
-</div>
-</div>
-</section>
+        <h1>
+          Your game server.<br>
+          <span>Your rules.</span>
+        </h1>
 
-<section id="faq">
-<div class="wrap">
-<h2>Questions</h2>
-<p class="sub">Quick answers before you start.</p>
-<details><summary>Is it really free?</summary><p>Yes. The Free plan costs nothing. It has less RAM and the server sleeps when nobody is online.</p></details>
-<details><summary>Can I upgrade later?</summary><p>Yes. You can move to a paid plan and keep your world and files.</p></details>
-<details><summary>Which Minecraft versions can I use?</summary><p>Choose your version and server software when you create the server.</p></details>
-<details><summary>Can I use my own mods?</summary><p>Yes. Upload them with the file manager.</p></details>
-</div>
-</section>
+        <p>
+          Experience powerful game server hosting with reliable performance,
+          simple management and plans built for your community.
+        </p>
 
-<section>
-<div class="wrap">
-<div class="card cta">
-<h2>Ready to build?</h2>
-<p>Your world is one click away.</p>
-<a class="btn primary" href="login.html">Get started free</a>
-</div>
-</div>
-</section>
-</main>
+        <div class="hero-actions">
+          <a href="#games" class="button">Explore Hosting</a>
+          <a href="./login.html" class="button secondary">Get Started</a>
+        </div>
+      </div>
+    </section>
 
-<footer>
-<div class="wrap">
-<a href="terms.html">Terms</a> ·
-<a href="privacy.html">Privacy</a>
-</div>
-<div class="wrap">
-© 2026 BlockHost. Not an official Minecraft product.
-Not approved by or associated with Mojang or Microsoft.
-</div>
-</footer>
+    <section id="games">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Choose Your Game</h2>
+          <p>Find the right hosting solution for your server.</p>
+        </div>
 
-<script src="./api.js"></script>
+        <div class="games">
+          <article class="game-card">
+            <div class="game-icon">⛏️</div>
+            <h3>Minecraft Hosting</h3>
+            <p>
+              Build your world with reliable Minecraft server hosting.
+              Perfect for communities, friends and larger projects.
+            </p>
+            <a href="#plans" class="button" onclick="selectGame('minecraft')">
+              View Minecraft Plans
+            </a>
+          </article>
 
-<script>
-"use strict";
+          <article class="game-card">
+            <div class="game-icon">🎮</div>
+            <h3>Rust Hosting</h3>
+            <p>
+              Host your own Rust server and create your own multiplayer
+              experience.
+            </p>
+            <a href="#plans" class="button" onclick="selectGame('rust')">
+              View Rust Plans
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
 
-const plansGrid = document.getElementById("plansGrid");
+    <section id="plans" class="plans-section">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Our Hosting Plans</h2>
+          <p>Choose a plan that fits your needs.</p>
+        </div>
 
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[character]);
-}
+        <div class="plan-status" id="planStatus">
+          Loading available plans...
+        </div>
 
-function formatPrice(value) {
-    if (!Number.isFinite(value)) return "€0";
+        <div class="plans" id="plansContainer"></div>
+      </div>
+    </section>
 
-    return new Intl.NumberFormat("en-IE", {
-        style: "currency",
-        currency: "EUR",
-        maximumFractionDigits: 2
-    }).format(value);
-}
+    <section id="features">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Why BlockHost?</h2>
+          <p>Everything you need to run your game server.</p>
+        </div>
 
-function formatMemory(memoryMb) {
-    if (!Number.isFinite(memoryMb) || memoryMb <= 0) return null;
-    if (memoryMb < 1024) return `${memoryMb} MB RAM`;
+        <div class="features">
+          <article class="feature">
+            <h3>⚡ Powerful Performance</h3>
+            <p>
+              Hosting plans designed to deliver a smooth gaming experience.
+            </p>
+          </article>
 
-    const gb = memoryMb / 1024;
-    return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB RAM`;
-}
+          <article class="feature">
+            <h3>🛠️ Easy Management</h3>
+            <p>
+              Manage your hosting services through your BlockHost account.
+            </p>
+          </article>
 
-function renderPlans(plans) {
-    if (!plans.length) {
-        plansGrid.innerHTML =
-            '<div id="plansError">No plans are currently available.</div>';
-        return;
+          <article class="feature">
+            <h3>🌍 Built for Communities</h3>
+            <p>
+              Create and manage servers for your friends and community.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="cta">
+          <h2>Ready to start hosting?</h2>
+          <p>Create your BlockHost account and explore our hosting plans.</p>
+          <a href="./login.html" class="button">Create Your Account</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="container footer-content">
+      <span>© <span id="currentYear"></span> BlockHost. All rights reserved.</span>
+      <span>Game Server Hosting</span>
+    </div>
+  </footer>
+
+  <!-- Load the API before the homepage script. -->
+  <script src="./api.js"></script>
+
+  <script>
+    const plansContainer = document.getElementById("plansContainer");
+    const planStatus = document.getElementById("planStatus");
+
+    let selectedGame = "minecraft";
+
+    document.getElementById("currentYear").textContent =
+      new Date().getFullYear();
+
+    function selectGame(game) {
+      selectedGame = game;
+
+      setTimeout(() => {
+        loadPlans(game);
+      }, 100);
     }
 
-    plansGrid.innerHTML = plans.map(plan => {
-        const name = escapeHTML(plan.name || "Server Plan");
-        const description = escapeHTML(plan.description || "");
-        const game = escapeHTML(plan.game || "");
+    function formatPrice(plan) {
+      if (typeof plan.price === "number") {
+        return plan.price.toFixed(2);
+      }
 
-        const priceValue = plan.price_cents !== undefined
-            ? Number(plan.price_cents) / 100
-            : plan.priceCents !== undefined
-                ? Number(plan.priceCents) / 100
-                : Number(plan.price || 0);
+      if (typeof plan.priceCents === "number") {
+        return (plan.priceCents / 100).toFixed(2);
+      }
 
-        const price = formatPrice(priceValue);
+      if (typeof plan.price_cents === "number") {
+        return (plan.price_cents / 100).toFixed(2);
+      }
 
-        const memoryMb = Number(
-            plan.memory_mb ?? plan.memoryMb ?? plan.memory ?? 0
-        );
-
-        const storage = Number(
-            plan.storage_gb ?? plan.storageGb ?? plan.storage ?? 0
-        );
-
-        const memory = formatMemory(memoryMb);
-        const isFree = priceValue === 0;
-        const isFeatured = name.toLowerCase().includes("diamond");
-
-        const features = [];
-
-        if (memory) features.push(memory);
-        if (Number.isFinite(storage) && storage > 0) {
-            features.push(`${storage} GB Storage`);
-        }
-        if (game) {
-            features.push(game.charAt(0).toUpperCase() + game.slice(1));
-        }
-
-        return `
-            <div class="card plan${isFeatured ? " hot" : ""}">
-                ${isFeatured ? '<span class="tag">Most popular</span>' : ""}
-                <h3>${name}</h3>
-                <p>${description}</p>
-                <div class="price">${escapeHTML(price)}<small>/month</small></div>
-                <ul>${features.map(item => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
-                <a class="btn ${isFeatured ? "primary" : "ghost"}" href="login.html">
-                    ${isFree ? "Start for free" : `Choose ${name}`}
-                </a>
-            </div>
-        `;
-    }).join("");
-}
-
-async function loadPlans() {
-    plansGrid.innerHTML = '<div id="plansLoading">Loading plans...</div>';
-
-    if (!window.BlockHostAPI ||
-        typeof window.BlockHostAPI.availablePlans !== "function") {
-        console.error("BlockHostAPI is missing. Check that api.js loads before this script.");
-        plansGrid.innerHTML =
-            '<div id="plansError">The API script could not be loaded. Please check the api.js file.</div>';
-        return;
+      return "0.00";
     }
 
-    const games = ["minecraft", "rust"];
+    function getPlanMemory(plan) {
+      const memory =
+        plan.memoryMb ??
+        plan.memory_mb ??
+        plan.ram ??
+        plan.memory;
 
-    const results = await Promise.allSettled(
-        games.map(game => window.BlockHostAPI.availablePlans(game))
-    );
+      if (memory === undefined || memory === null) {
+        return "Memory information unavailable";
+      }
 
-    const plans = [];
-    const failedGames = [];
+      if (typeof memory === "number") {
+        return memory >= 1024
+          ? `${(memory / 1024).toFixed(memory % 1024 === 0 ? 0 : 1)} GB RAM`
+          : `${memory} MB RAM`;
+      }
 
-    results.forEach((result, index) => {
-        if (result.status === "fulfilled") {
-            const value = result.value;
-            const gamePlans = Array.isArray(value)
-                ? value
-                : Array.isArray(value?.plans)
-                    ? value.plans
-                    : [];
+      return `${memory} RAM`;
+    }
 
-            plans.push(...gamePlans);
-        } else {
-            failedGames.push(games[index]);
-            console.error(`Could not load ${games[index]} plans:`, result.reason);
-        }
-    });
+    function getPlanStorage(plan) {
+      const storage =
+        plan.storageGb ??
+        plan.storage_gb ??
+        plan.storage;
 
-    if (plans.length > 0) {
+      return storage !== undefined && storage !== null
+        ? `${storage} GB Storage`
+        : "Storage information unavailable";
+    }
+
+    function renderPlans(plans) {
+      plansContainer.innerHTML = "";
+
+      if (!Array.isArray(plans) || plans.length === 0) {
+        planStatus.textContent = "No plans are currently available.";
+        return;
+      }
+
+      planStatus.textContent = `Available ${selectedGame} hosting plans`;
+
+      plans.forEach((plan) => {
+        const name = plan.name || "Hosting Plan";
+        const description = plan.description || "Game server hosting";
+        const price = formatPrice(plan);
+        const memory = getPlanMemory(plan);
+        const storage = getPlanStorage(plan);
+
+        const card = document.createElement("article");
+        card.className = "plan-card";
+
+        const title = document.createElement("h3");
+        title.textContent = name;
+
+        const descriptionElement = document.createElement("p");
+        descriptionElement.className = "plan-description";
+        descriptionElement.textContent = description;
+
+        const priceElement = document.createElement("div");
+        priceElement.className = "plan-price";
+        priceElement.textContent = `€${price}`;
+
+        const monthly = document.createElement("small");
+        monthly.textContent = " / month";
+        priceElement.appendChild(monthly);
+
+        const details = document.createElement("div");
+        details.className = "plan-details";
+        details.textContent = `${memory} · ${storage}`;
+
+        const button = document.createElement("a");
+        button.className = "button";
+        button.href = "./login.html";
+        button.textContent = "Get Started";
+
+        card.append(
+          title,
+          descriptionElement,
+          priceElement,
+          details,
+          button
+        );
+
+        plansContainer.appendChild(card);
+      });
+    }
+
+    async function loadPlans(game = selectedGame) {
+      selectedGame = game;
+      planStatus.textContent = "Loading available plans...";
+      plansContainer.innerHTML = "";
+
+      try {
+        const result = await BlockHostAPI.availablePlans(game);
+
+        const plans = Array.isArray(result)
+          ? result
+          : result?.plans || result?.data?.plans || [];
+
         renderPlans(plans);
+      } catch (error) {
+        console.error(`Could not load ${game} plans:`, error);
 
-        if (failedGames.length > 0) {
-            const notice = document.createElement("p");
-            notice.className = "sub";
-            notice.textContent =
-                `Some plans could not be loaded: ${failedGames.join(", ")}.`;
-            plansGrid.prepend(notice);
-        }
-    } else {
-        plansGrid.innerHTML =
-            '<div id="plansError">Plans could not be loaded. Please try again later.</div>';
+        planStatus.innerHTML =
+          '<div class="error-message">Unable to load hosting plans. Please try again later.</div>';
+      }
     }
-}
 
-async function updateNavigation() {
-    const signupButton = document.getElementById("signupButton");
-    const adminButton = document.getElementById("adminPanelLink");
-    const logoutButton = document.getElementById("logoutButton");
+    async function initializeHomepage() {
+      /*
+       * IMPORTANT:
+       * api.js declares "const BlockHostAPI".
+       * It is available as BlockHostAPI, not necessarily as window.BlockHostAPI.
+       */
+      if (
+        typeof BlockHostAPI === "undefined" ||
+        typeof BlockHostAPI.availablePlans !== "function"
+      ) {
+        console.error(
+          "BlockHostAPI is missing. Check that api.js loads before this script."
+        );
 
-    if (!window.BlockHostAPI) return;
+        planStatus.innerHTML =
+          '<div class="error-message">The API script could not be loaded. Please check api.js.</div>';
 
-    signupButton.hidden = false;
-    adminButton.hidden = true;
-    logoutButton.hidden = true;
+        return;
+      }
 
-    try {
-        const user = await window.BlockHostAPI.restoreSession();
-
-        if (!user || !user.username) return;
-
-        signupButton.hidden = true;
-        logoutButton.hidden = false;
-
-        try {
-            const admin = await window.BlockHostAPI.adminMe();
-            adminButton.hidden = admin.admin !== true;
-        } catch (error) {
-            adminButton.hidden = true;
-        }
-    } catch (error) {
-        console.error("Could not restore login session:", error);
+      await loadPlans("minecraft");
     }
-}
 
-document.getElementById("logoutButton").addEventListener("click", async () => {
-    const button = document.getElementById("logoutButton");
-    button.disabled = true;
-    button.textContent = "Logging out...";
+    initializeHomepage();
+  </script>
 
-    try {
-        await window.BlockHostAPI.logout();
-    } finally {
-        window.location.reload();
-    }
-});
-
-window.addEventListener("pageshow", updateNavigation);
-window.addEventListener("blockhost:login", updateNavigation);
-window.addEventListener("blockhost:logout", updateNavigation);
-
-loadPlans();
-updateNavigation();
-</script>
 </body>
 </html>
