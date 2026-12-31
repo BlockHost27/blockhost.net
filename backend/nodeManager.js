@@ -68,6 +68,14 @@ async function stopServer(id) {
     );
 }
 
+async function installMod(id, file) {
+    return nodeRequest(
+        `/api/servers/${encodeURIComponent(id)}/mods`,
+        "POST",
+        file
+    );
+}
+
 async function getServerLogs(id) {
     return nodeRequest(
         `/api/servers/${encodeURIComponent(id)}/logs`
@@ -82,5 +90,6 @@ module.exports = {
     createServer,
     startServer,
     stopServer,
-    getServerLogs
+    getServerLogs,
+    installMod
 };
