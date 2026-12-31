@@ -1,104 +1,111 @@
 
-"use strict";
-
 (() => {
-    const API_URL = "https://blockhost-api.onrender.com";
-    const SESSION_KEY = "blockhost_session_token";
+  const API_URL = "https://blockhost-api.onrender.com";
+  const SESSION_KEY = "blockhost_session_token";
 
-    const signupButton = document.querySelector('a[href="login.html"]');
+  async function checkEndpoint(path, token) {
+    const response = await fetch(`${API_URL}${path}`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
+    });
 
-    if (!signupButton) {
-        console.error("BlockHost: Sign-up button not found.");
-        return;
+    if (!response.ok) {
+      throw new Error(`Request failed: ${response.status}`);
     }
 
-    const nav = signupButton.parentElement;
+    return response.json();
+  }
 
-    const style = document.createElement("style");
-    style.textContent = "[hidden] { display: none !important; }";
-    document.head.appendChild(style);
+  function createButton(text, href, id) {
+    const link = document.createElement("a");
+    link.id = id;
+    link.className = "btn";
+    link.href = href;
+    link.textContent = text;
+    return link;
+  }
 
-    const adminButton = document.createElement("a");
-    adminButton.className = "btn";
-    adminButton.textContent = "Admin Panel";
-    adminButton.href = "#";
-    adminButton.hidden = true;
+  async function updateNavigation() {
+    const nav = document.querySelector("header nav");
+    if (!nav) return;
 
-    const logoutButton = document.createElement("button");
-    logoutButton.className = "btn";
-    logoutButton.type = "button";
-    logoutButton.textContent = "Logout";
-    logoutButton.hidden = true;
+    const signupButton = nav.querySelector('a[href="login.html"]');
+    if (!signupButton) return;
 
-    nav.append(adminButton, logoutButton);
+    // Alte dynamische Buttons entfernen
+    nav.querySelector("#adminPanelLink")?.remove();
+    nav.querySelector("#logoutButton")?.remove();
 
-    async function updateNavigation() {
-        const token = sessionStorage.getItem(SESSION_KEY);
+    const token = sessionStorage.getItem(SESSION_KEY);
 
-        signupButton.hidden = true;
-        adminButton.hidden = true;
-        logoutButton.hidden = true;
+    if (!token) {
+      signupButton.hidden = false;
+      return;
+    }
 
-        if (!token) {
-            signupButton.hidden = false;
-            return;
-        }
+    try {
+      // Prüfen, ob der Benutzer angemeldet ist
+      await checkEndpoint("/api/auth/me", token);
+
+      signupButton.hidden = true;
+
+      // Prüfen, ob der Benutzer Administrator ist
+      let isAdmin = false;
+
+      try {
+        const adminResult = await checkEndpoint("/api/admin/me", token);
+        isAdmin = adminResult.admin === true;
+      } catch {
+        isAdmin = false;
+      }
+
+      if (isAdmin) {
+        const adminButton = createButton(
+          "Admin Panel",
+          "admin.html",
+          "adminPanelLink"
+        );
+
+        nav.insertBefore(adminButton, signupButton);
+      }
+
+      const logoutButton = document.createElement("button");
+      logoutButton.id = "logoutButton";
+      logoutButton.className = "btn";
+      logoutButton.type = "button";
+      logoutButton.textContent = "Logout";
+
+      logoutButton.addEventListener("click", async () => {
+        logoutButton.disabled = true;
 
         try {
-            const response = await fetch(`${API_URL}/api/auth/me`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-
-            if (!response.ok) {
-                sessionStorage.removeItem(SESSION_KEY);
-                signupButton.hidden = false;
-                return;
+          await fetch(`${API_URL}/api/auth/logout`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json"
             }
-
-            logoutButton.hidden = false;
-
-            const adminResponse = await fetch(`${API_URL}/api/admin/me`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-
-            if (adminResponse.ok) {
-                const result = await adminResponse.json();
-                if (result.admin === true) {
-                    adminButton.hidden = false;
-                }
-            }
+          });
         } catch (error) {
-            console.error("BlockHost authentication error:", error);
-            signupButton.hidden = false;
+          console.error("Logout request failed:", error);
         }
+
+        sessionStorage.removeItem(SESSION_KEY);
+        window.location.reload();
+      });
+
+      nav.appendChild(logoutButton);
+
+    } catch (error) {
+      console.error("Session validation failed:", error);
+
+      sessionStorage.removeItem(SESSION_KEY);
+      signupButton.hidden = false;
     }
+  }
 
-    logoutButton.addEventListener("click", async () => {
-        const token = sessionStorage.getItem(SESSION_KEY);
-
-        try {
-            if (token) {
-                await fetch(`${API_URL}/api/auth/logout`, {
-                    method: "POST",
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-            }
-        } finally {
-            sessionStorage.removeItem(SESSION_KEY);
-            window.location.reload();
-        }
-    });
-
-    adminButton.addEventListener("click", event => {
-        event.preventDefault();
-
-        // Die Admin-Oberfläche wird erst nach Integration
-        // in die eigentliche App geöffnet.
-        alert("The admin panel still needs to be connected to the website.");
-    });
-
-    window.addEventListener("blockhost:login", updateNavigation);
-    window.addEventListener("blockhost:logout", updateNavigation);
-
-    updateNavigation();
+  document.addEventListener("DOMContentLoaded", updateNavigation);
 })();
