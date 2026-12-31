@@ -55,7 +55,6 @@ const BlockHostAPI = (() => {
         try {
             const saved = localStorage.getItem(storageKey());
             const parsed = saved ? JSON.parse(saved) : [];
-
             return Array.isArray(parsed) ? parsed : [];
         } catch (error) {
             console.error("Could not read demo servers:", error);
@@ -67,9 +66,7 @@ const BlockHostAPI = (() => {
         try {
             localStorage.setItem(storageKey(), JSON.stringify(servers));
         } catch (error) {
-            throw new Error(
-                "Demo servers could not be saved in this browser."
-            );
+            throw new Error("Demo servers could not be saved in this browser.");
         }
     }
 
@@ -100,23 +97,22 @@ const BlockHostAPI = (() => {
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
-                throw new Error(
+                const error = new Error(
                     data.error || `Server error (${response.status})`
                 );
+
+                error.status = response.status;
+                throw error;
             }
 
             return data;
         } catch (error) {
             if (error.name === "AbortError") {
-                throw new Error(
-                    "The request took too long. Please try again."
-                );
+                throw new Error("The request took too long. Please try again.");
             }
 
             if (error instanceof TypeError) {
-                throw new Error(
-                    "The BlockHost server is currently unavailable."
-                );
+                throw new Error("The BlockHost server is currently unavailable.");
             }
 
             throw error;
@@ -136,7 +132,6 @@ const BlockHostAPI = (() => {
         }
 
         saveSession(result.token, result.user.username);
-
         return result.user;
     }
 
@@ -155,11 +150,16 @@ const BlockHostAPI = (() => {
             }
 
             currentUsername = user.username;
-
             return user;
         } catch (error) {
-            console.warn("Stored session is no longer valid:", error.message);
-            clearSession();
+            if (error.status === 401) {
+                console.warn("Session expired. Please log in again.");
+                clearSession();
+            } else {
+                // Keep the token if the server is temporarily unavailable.
+                console.warn("Could not verify session:", error.message);
+            }
+
             return null;
         }
     }
@@ -212,9 +212,15 @@ const BlockHostAPI = (() => {
     function normalizePlan(plan) {
         return {
             ...plan,
-            price: Number(plan.price_cents || 0) / 100,
-            memory: Number(plan.memory_mb || 0),
-            storage: Number(plan.storage_gb || 0)
+            price: plan.price_cents !== undefined
+                ? Number(plan.price_cents) / 100
+                : Number(plan.price || 0),
+            memory: plan.memory_mb !== undefined
+                ? Number(plan.memory_mb)
+                : Number(plan.memory || 0),
+            storage: plan.storage_gb !== undefined
+                ? Number(plan.storage_gb)
+                : Number(plan.storage || 0)
         };
     }
 
@@ -239,13 +245,21 @@ const BlockHostAPI = (() => {
             };
         }
 
-        const results = await Promise.all([
+        const results = await Promise.allSettled([
             fetchPlansForGame("minecraft"),
             fetchPlansForGame("rust")
         ]);
 
+        const successfulResults = results
+            .filter(result => result.status === "fulfilled")
+            .map(result => result.value);
+
+        if (successfulResults.length === 0) {
+            throw results[0].reason || new Error("Plans could not be loaded.");
+        }
+
         return {
-            plans: results.flat()
+            plans: successfulResults.flat()
         };
     }
 
@@ -268,9 +282,7 @@ const BlockHostAPI = (() => {
             }
 
             const server = {
-                id: `demo-${Date.now()}-${Math.random()
-                    .toString(36)
-                    .slice(2, 8)}`,
+                id: `demo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
                 name,
                 game,
                 planId: String(plan.id),
@@ -300,9 +312,7 @@ const BlockHostAPI = (() => {
 
     async function startServer(id) {
         if (DEMO_MODE) {
-            throw new Error(
-                "This is a demo server. No real server can be started."
-            );
+            throw new Error("This is a demo server. No real server can be started.");
         }
 
         return request(`/api/servers/${encodeURIComponent(id)}/start`, {
@@ -312,9 +322,7 @@ const BlockHostAPI = (() => {
 
     async function stopServer(id) {
         if (DEMO_MODE) {
-            throw new Error(
-                "This is a demo server. No real server can be stopped."
-            );
+            throw new Error("This is a demo server. No real server can be stopped.");
         }
 
         return request(`/api/servers/${encodeURIComponent(id)}/stop`, {
@@ -337,8 +345,6 @@ const BlockHostAPI = (() => {
 
         return request(`/api/servers/${encodeURIComponent(id)}/logs`);
     }
-
-    // ADMIN API
 
     async function adminMe() {
         return request("/api/admin/me");
@@ -426,7 +432,6 @@ const BlockHostAPI = (() => {
         startServer,
         stopServer,
         serverLogs,
-
         adminMe,
         adminStats,
         adminPlans,
