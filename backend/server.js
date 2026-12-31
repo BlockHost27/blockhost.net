@@ -384,6 +384,53 @@ app.get(
 );
 
 // --------------------------------------------------
+// INSTALL MOD (the client sends only a Modrinth version ID)
+// --------------------------------------------------
+
+app.post(
+    "/api/servers/:id/mods",
+    requireAuth,
+    checkOwnership,
+    async (req, res) => {
+        try {
+            const { versionId } = req.body;
+
+            if (typeof versionId !== "string" || !/^[A-Za-z0-9]{8}$/.test(versionId)) {
+                return res.status(400).json({ error: "Invalid version ID." });
+            }
+
+            const response = await fetch(
+                `https://api.modrinth.com/v2/version/${versionId}`,
+                { signal: AbortSignal.timeout(10000) }
+            );
+
+            if (!response.ok) {
+                return res.status(404).json({ error: "Mod version not found." });
+            }
+
+            const version = await response.json();
+            const file = version.files.find(f => f.primary) || version.files[0];
+
+            if (!file.url.startsWith("https://cdn.modrinth.com/") || !/^[^\/\\]+\.jar$/.test(file.filename)) {
+                return res.status(400).json({ error: "Unsupported mod file." });
+            }
+
+            await nodeManager.installMod(req.params.id, {
+                url: file.url,
+                filename: file.filename,
+                sha512: file.hashes.sha512,
+                folder: version.loaders.includes("paper") ? "plugins" : "mods"
+            });
+
+            res.json({ message: "Mod installed.", filename: file.filename });
+        } catch (error) {
+            console.error("Install mod error:", error);
+            res.status(500).json({ error: "Could not install the mod." });
+        }
+    }
+);
+
+// --------------------------------------------------
 // 404 HANDLER
 // --------------------------------------------------
 
