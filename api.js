@@ -71,6 +71,7 @@ const BlockHostAPI = (() => {
     }
 
     async function request(endpoint, options = {}) {
+        const { auth = true, ...fetchOptions } = options;
         const controller = new AbortController();
 
         const timeout = setTimeout(
@@ -79,17 +80,20 @@ const BlockHostAPI = (() => {
         );
 
         const headers = {
-            "Content-Type": "application/json",
-            ...(options.headers || {})
+            ...(fetchOptions.headers || {})
         };
 
-        if (sessionToken) {
+        if (fetchOptions.body && !headers["Content-Type"]) {
+            headers["Content-Type"] = "application/json";
+        }
+
+        if (auth && sessionToken) {
             headers.Authorization = `Bearer ${sessionToken}`;
         }
 
         try {
             const response = await fetch(`${API_URL}${endpoint}`, {
-                ...options,
+                ...fetchOptions,
                 headers,
                 signal: controller.signal
             });
@@ -112,7 +116,9 @@ const BlockHostAPI = (() => {
             }
 
             if (error instanceof TypeError) {
-                throw new Error("The BlockHost server is currently unavailable.");
+                throw new Error(
+                    "The BlockHost server could not be reached. Please check the API connection and CORS settings."
+                );
             }
 
             throw error;
@@ -124,7 +130,8 @@ const BlockHostAPI = (() => {
     async function login(username, password) {
         const result = await request("/api/auth/login", {
             method: "POST",
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ username, password }),
+            auth: false
         });
 
         if (!result.token || !result.user || !result.user.username) {
@@ -156,7 +163,6 @@ const BlockHostAPI = (() => {
                 console.warn("Session expired. Please log in again.");
                 clearSession();
             } else {
-                // Keep the token if the server is temporarily unavailable.
                 console.warn("Could not verify session:", error.message);
             }
 
@@ -171,7 +177,8 @@ const BlockHostAPI = (() => {
                 username,
                 email: email.trim(),
                 password
-            })
+            }),
+            auth: false
         });
     }
 
@@ -215,9 +222,11 @@ const BlockHostAPI = (() => {
             price: plan.price_cents !== undefined
                 ? Number(plan.price_cents) / 100
                 : Number(plan.price || 0),
+
             memory: plan.memory_mb !== undefined
                 ? Number(plan.memory_mb)
                 : Number(plan.memory || 0),
+
             storage: plan.storage_gb !== undefined
                 ? Number(plan.storage_gb)
                 : Number(plan.storage || 0)
@@ -226,7 +235,8 @@ const BlockHostAPI = (() => {
 
     async function fetchPlansForGame(game) {
         const result = await request(
-            `/api/plans?game=${encodeURIComponent(game)}`
+            `/api/plans?game=${encodeURIComponent(game)}`,
+            { auth: false }
         );
 
         return Array.isArray(result.plans)
@@ -255,7 +265,13 @@ const BlockHostAPI = (() => {
             .map(result => result.value);
 
         if (successfulResults.length === 0) {
-            throw results[0].reason || new Error("Plans could not be loaded.");
+            const firstError = results.find(
+                result => result.status === "rejected"
+            );
+
+            throw firstError
+                ? firstError.reason
+                : new Error("Plans could not be loaded.");
         }
 
         return {
