@@ -209,17 +209,43 @@ const BlockHostAPI = (() => {
         return request("/api/dashboard");
     }
 
-    async function availablePlans(game) {
-        if (!["minecraft", "rust"].includes(game)) {
-            throw new Error("Please select Minecraft or Rust.");
-        }
+    function normalizePlan(plan) {
+        return {
+            ...plan,
+            price: Number(plan.price_cents || 0) / 100,
+            memory: Number(plan.memory_mb || 0),
+            storage: Number(plan.storage_gb || 0)
+        };
+    }
 
+    async function fetchPlansForGame(game) {
         const result = await request(
             `/api/plans?game=${encodeURIComponent(game)}`
         );
 
+        return Array.isArray(result.plans)
+            ? result.plans.map(normalizePlan)
+            : [];
+    }
+
+    async function availablePlans(game) {
+        if (game !== undefined && game !== null && game !== "") {
+            if (!["minecraft", "rust"].includes(game)) {
+                throw new Error("Please select Minecraft or Rust.");
+            }
+
+            return {
+                plans: await fetchPlansForGame(game)
+            };
+        }
+
+        const results = await Promise.all([
+            fetchPlansForGame("minecraft"),
+            fetchPlansForGame("rust")
+        ]);
+
         return {
-            plans: Array.isArray(result.plans) ? result.plans : []
+            plans: results.flat()
         };
     }
 
