@@ -57,6 +57,8 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);text-ali
 #features .grid{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
 #plansLoading,#plansError{grid-column:1/-1;text-align:center;color:var(--dim);padding:30px 15px}
 .plan ul li{margin-bottom:5px}
+#plansGrid .plan{min-width:0}
+.nav-actions{display:flex;align-items:center;gap:10px}
 @media(max-width:700px){.links{display:none}nav{gap:8px}.nav-actions .btn{padding:9px 12px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}html{scroll-behavior:auto}}
 </style>
@@ -75,7 +77,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);text-ali
 <a href="#faq">FAQ</a>
 </div>
 
-<div class="nav-actions" style="display:flex;align-items:center;gap:10px">
+<div class="nav-actions">
 <a class="btn primary" id="signupButton" href="login.html">Sign up</a>
 <a class="btn" id="adminPanelLink" href="admin.html" hidden>Admin Panel</a>
 <button class="btn" id="logoutButton" type="button" hidden>Logout</button>
@@ -157,7 +159,7 @@ Not approved by or associated with Mojang or Microsoft.
 </div>
 </footer>
 
-<script src="api.js"></script>
+<script src="./api.js"></script>
 
 <script>
 "use strict";
@@ -174,34 +176,6 @@ function escapeHTML(value) {
     })[character]);
 }
 
-function getPlanPrice(plan) {
-    if (plan.price_cents !== undefined) {
-        return Number(plan.price_cents) / 100;
-    }
-    if (plan.priceCents !== undefined) {
-        return Number(plan.priceCents) / 100;
-    }
-    return Number(plan.price ?? 0);
-}
-
-function getPlanMemory(plan) {
-    return Number(
-        plan.memory_mb ??
-        plan.memoryMb ??
-        plan.memory ??
-        0
-    );
-}
-
-function getPlanStorage(plan) {
-    return Number(
-        plan.storage_gb ??
-        plan.storageGb ??
-        plan.storage ??
-        0
-    );
-}
-
 function formatPrice(value) {
     if (!Number.isFinite(value)) return "€0";
 
@@ -213,13 +187,8 @@ function formatPrice(value) {
 }
 
 function formatMemory(memoryMb) {
-    if (!Number.isFinite(memoryMb) || memoryMb <= 0) {
-        return null;
-    }
-
-    if (memoryMb < 1024) {
-        return `${memoryMb} MB RAM`;
-    }
+    if (!Number.isFinite(memoryMb) || memoryMb <= 0) return null;
+    if (memoryMb < 1024) return `${memoryMb} MB RAM`;
 
     const gb = memoryMb / 1024;
     return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB RAM`;
@@ -236,10 +205,24 @@ function renderPlans(plans) {
         const name = escapeHTML(plan.name || "Server Plan");
         const description = escapeHTML(plan.description || "");
         const game = escapeHTML(plan.game || "");
-        const priceValue = getPlanPrice(plan);
+
+        const priceValue = plan.price_cents !== undefined
+            ? Number(plan.price_cents) / 100
+            : plan.priceCents !== undefined
+                ? Number(plan.priceCents) / 100
+                : Number(plan.price || 0);
+
         const price = formatPrice(priceValue);
-        const memory = formatMemory(getPlanMemory(plan));
-        const storage = getPlanStorage(plan);
+
+        const memoryMb = Number(
+            plan.memory_mb ?? plan.memoryMb ?? plan.memory ?? 0
+        );
+
+        const storage = Number(
+            plan.storage_gb ?? plan.storageGb ?? plan.storage ?? 0
+        );
+
+        const memory = formatMemory(memoryMb);
         const isFree = priceValue === 0;
         const isFeatured = name.toLowerCase().includes("diamond");
 
@@ -253,19 +236,14 @@ function renderPlans(plans) {
             features.push(game.charAt(0).toUpperCase() + game.slice(1));
         }
 
-        const featureHTML = features.map(feature =>
-            `<li>${escapeHTML(feature)}</li>`
-        ).join("");
-
         return `
             <div class="card plan${isFeatured ? " hot" : ""}">
                 ${isFeatured ? '<span class="tag">Most popular</span>' : ""}
                 <h3>${name}</h3>
                 <p>${description}</p>
                 <div class="price">${escapeHTML(price)}<small>/month</small></div>
-                <ul>${featureHTML}</ul>
-                <a class="btn ${isFeatured ? "primary" : "ghost"}"
-                   href="login.html">
+                <ul>${features.map(item => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
+                <a class="btn ${isFeatured ? "primary" : "ghost"}" href="login.html">
                     ${isFree ? "Start for free" : `Choose ${name}`}
                 </a>
             </div>
@@ -274,20 +252,24 @@ function renderPlans(plans) {
 }
 
 async function loadPlans() {
+    plansGrid.innerHTML = '<div id="plansLoading">Loading plans...</div>';
+
     if (!window.BlockHostAPI ||
-        typeof BlockHostAPI.availablePlans !== "function") {
+        typeof window.BlockHostAPI.availablePlans !== "function") {
+        console.error("BlockHostAPI is missing. Check that api.js loads before this script.");
         plansGrid.innerHTML =
-            '<div id="plansError">The BlockHost API could not be loaded.</div>';
+            '<div id="plansError">The API script could not be loaded. Please check the api.js file.</div>';
         return;
     }
 
-    const results = await Promise.allSettled([
-        BlockHostAPI.availablePlans("minecraft"),
-        BlockHostAPI.availablePlans("rust")
-    ]);
+    const games = ["minecraft", "rust"];
+
+    const results = await Promise.allSettled(
+        games.map(game => window.BlockHostAPI.availablePlans(game))
+    );
 
     const plans = [];
-    const errors = [];
+    const failedGames = [];
 
     results.forEach((result, index) => {
         if (result.status === "fulfilled") {
@@ -300,25 +282,25 @@ async function loadPlans() {
 
             plans.push(...gamePlans);
         } else {
-            errors.push(index === 0 ? "Minecraft" : "Rust");
-            console.error("Could not load plans:", result.reason);
+            failedGames.push(games[index]);
+            console.error(`Could not load ${games[index]} plans:`, result.reason);
         }
     });
 
     if (plans.length > 0) {
         renderPlans(plans);
-        if (errors.length > 0) {
+
+        if (failedGames.length > 0) {
             const notice = document.createElement("p");
             notice.className = "sub";
             notice.textContent =
-                `Some plans could not be loaded: ${errors.join(", ")}.`;
+                `Some plans could not be loaded: ${failedGames.join(", ")}.`;
             plansGrid.prepend(notice);
         }
-        return;
+    } else {
+        plansGrid.innerHTML =
+            '<div id="plansError">Plans could not be loaded. Please try again later.</div>';
     }
-
-    plansGrid.innerHTML =
-        '<div id="plansError">Plans could not be loaded. Please try again later.</div>';
 }
 
 async function updateNavigation() {
@@ -333,17 +315,15 @@ async function updateNavigation() {
     logoutButton.hidden = true;
 
     try {
-        const user = await BlockHostAPI.restoreSession();
+        const user = await window.BlockHostAPI.restoreSession();
 
-        if (!user || !user.username) {
-            return;
-        }
+        if (!user || !user.username) return;
 
         signupButton.hidden = true;
         logoutButton.hidden = false;
 
         try {
-            const admin = await BlockHostAPI.adminMe();
+            const admin = await window.BlockHostAPI.adminMe();
             adminButton.hidden = admin.admin !== true;
         } catch (error) {
             adminButton.hidden = true;
@@ -359,7 +339,7 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
     button.textContent = "Logging out...";
 
     try {
-        await BlockHostAPI.logout();
+        await window.BlockHostAPI.logout();
     } finally {
         window.location.reload();
     }
