@@ -77,6 +77,7 @@ app.use("/api", apiLimiter);
 // AUTHENTICATION ROUTES
 // --------------------------------------------------
 
+app.use("/api/auth", require("./oauth").router);
 app.use("/api/auth", auth.router);
 
 // --------------------------------------------------
