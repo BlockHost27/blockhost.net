@@ -1,0 +1,629 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlockHost - Server Panel</title>
+
+    <style>
+        :root {
+            --bg: #080d18;
+            --surface: #111a2b;
+            --surface2: #17243a;
+            --border: #263650;
+            --text: #edf4ff;
+            --muted: #91a2bc;
+            --blue: #3498ff;
+            --blue-dark: #1976d2;
+            --green: #2ecc71;
+            --red: #ff6262;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Arial, sans-serif;
+        }
+
+        button, input, select, textarea {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .topbar {
+            min-height: 70px;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            color: var(--blue);
+            font-size: 23px;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        button, .button {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 15px;
+            background: var(--surface2);
+            color: var(--text);
+        }
+
+        button:hover {
+            border-color: var(--blue);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .primary {
+            background: var(--blue-dark);
+            border-color: var(--blue);
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 250px minmax(0, 1fr);
+            min-height: calc(100vh - 70px);
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            padding: 22px 16px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+        }
+
+        .sidebar h3 {
+            margin: 8px 8px 5px;
+        }
+
+        .sidebar p {
+            margin: 5px 8px 18px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .side-nav {
+            display: grid;
+            gap: 7px;
+            margin-top: 20px;
+        }
+
+        .side-link {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border-color: transparent;
+        }
+
+        .side-link.selected {
+            color: white;
+            background: #15345a;
+            border-color: #2464a7;
+        }
+
+        .sidebar-foot {
+            margin-top: auto;
+            padding-top: 20px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        main {
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .page-heading {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 27px;
+        }
+
+        h2 {
+            margin: 0 0 8px;
+            font-size: 19px;
+        }
+
+        p {
+            color: var(--muted);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 7px 10px;
+            color: #9dcfff;
+            background: #122c49;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .power-card, .console-card, .stat-grid > div {
+            padding: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 18px;
+        }
+
+        .power-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .stat-grid > div {
+            margin: 0;
+        }
+
+        .stat-grid b {
+            display: block;
+            font-size: 20px;
+        }
+
+        .stat-grid span {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .pane[hidden], [hidden] {
+            display: none !important;
+        }
+
+        .console-head {
+            margin-bottom: 18px;
+        }
+
+        .console-head p {
+            margin: 0;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .row:last-child {
+            border-bottom: 0;
+        }
+
+        .row small {
+            display: block;
+            margin-top: 5px;
+            color: var(--muted);
+        }
+
+        .acts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .open-panel {
+            padding: 8px 11px;
+            font-size: 13px;
+        }
+
+        .console-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin-top: 15px;
+        }
+
+        input, select, textarea {
+            min-width: 0;
+            padding: 11px;
+            color: var(--text);
+            background: #091321;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+        }
+
+        input {
+            flex: 1;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 220px;
+            margin-top: 15px;
+            resize: vertical;
+        }
+
+        #consoleLog {
+            min-height: 220px;
+            max-height: 400px;
+            overflow: auto;
+            padding: 15px;
+            color: #b7d9ff;
+            background: #050a12;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+
+        .message {
+            margin-bottom: 18px;
+            padding: 13px;
+            color: #ffd88b;
+            background: #392b12;
+            border: 1px solid #73551e;
+            border-radius: 8px;
+        }
+
+        .toast {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 20;
+            padding: 13px 18px;
+            color: white;
+            background: #173c65;
+            border: 1px solid var(--blue);
+            border-radius: 9px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .login-box {
+            max-width: 500px;
+            margin: 70px auto;
+            padding: 30px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            text-align: center;
+        }
+
+        .login-box button {
+            margin-top: 12px;
+        }
+
+        @media (max-width: 750px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                border-right: 0;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .sidebar-foot {
+                margin-top: 15px;
+            }
+
+            main {
+                padding: 18px;
+            }
+
+            .stat-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="topbar">
+    <a class="brand" href="./index.html">BlockHost</a>
+
+    <div class="top-actions">
+        <select id="serverSelect" aria-label="Select server" hidden>
+            <option value="">Select a server</option>
+        </select>
+
+        <button id="backHomeBtn" type="button">My Servers</button>
+        <button id="logoutButton" type="button">Logout</button>
+    </div>
+</header>
+
+<div id="loginRequired" class="login-box" hidden>
+    <h1>Login required</h1>
+    <p>Please log in to access your server management panel.</p>
+    <button class="primary" type="button"
+        onclick="location.href='./login.html'">
+        Go to Login
+    </button>
+</div>
+
+<div id="panelApp" class="layout" hidden>
+
+    <aside class="sidebar">
+        <h3 id="sidebarName">My Server</h3>
+        <p id="sidebarStatus">Loading server...</p>
+
+        <div class="sidebar-foot">
+            BlockHost Server Management
+        </div>
+    </aside>
+
+    <main>
+        <div class="page-heading">
+            <div>
+                <h1 id="panelName">Server Panel</h1>
+                <p id="panelMeta">Loading server information...</p>
+            </div>
+
+            <span class="tag">DEMO MODE</span>
+        </div>
+
+        <div id="panelOverview">
+
+            <div class="power-card">
+                <h2>Server Controls</h2>
+                <p>Power controls are unavailable for demo servers.</p>
+
+                <div class="power-actions">
+                    <button id="startBtn" type="button">Start</button>
+                    <button id="stopBtn" type="button">Stop</button>
+                    <button id="refreshLogsBtn" type="button">
+                        Refresh logs
+                    </button>
+                </div>
+
+                <div style="margin-top:15px">
+                    <span id="statusBadge" class="tag">Offline</span>
+                </div>
+            </div>
+
+            <div class="stat-grid">
+                <div>
+                    <b id="cpuText">--</b>
+                    <span>CPU Usage</span>
+                </div>
+                <div>
+                    <b id="ramText">--</b>
+                    <span>Memory</span>
+                </div>
+                <div>
+                    <b id="diskText">--</b>
+                    <span>Storage</span>
+                </div>
+            </div>
+
+            <div id="console" class="console-card">
+                <div class="console-head">
+                    <h2>Console</h2>
+                    <p>Demo console. Commands are not sent to a real server.</p>
+                </div>
+                <pre id="consoleLog">Waiting for server...</pre>
+            </div>
+
+            <div id="panelMessage" class="message">
+                Loading...
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- API -->
+<script src="./api.js"></script>
+
+<!-- Shared functions required by panel.js -->
+<script>
+    const $ = id => document.getElementById(id);
+
+    const state = {
+        user: null,
+        servers: [],
+        selectedServer: null
+    };
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]);
+    }
+
+    function formatMemory(value) {
+        if (value === undefined || value === null) return "--";
+
+        const gb = Number(value) / 1024;
+        return gb >= 1 ? `${gb.toFixed(1)} GB` : `${value} MB`;
+    }
+
+    function formatPrice(priceCents) {
+        return new Intl.NumberFormat("en-GB", {
+            style: "currency",
+            currency: "EUR"
+        }).format(Number(priceCents || 0) / 100);
+    }
+
+    function getGameName(game) {
+        return game === "rust" ? "Rust" : "Minecraft";
+    }
+
+    function showToast(message) {
+        const toast = $("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+
+        clearTimeout(showToast.timer);
+
+        showToast.timer = setTimeout(() => {
+            toast.classList.remove("show");
+        }, 3000);
+    }
+
+    function showLoginRequired() {
+        $("panelApp").hidden = true;
+        $("loginRequired").hidden = false;
+        $("serverSelect").hidden = true;
+    }
+
+    function openSelectedServer(server) {
+        if (!server) return;
+
+        state.selectedServer = server;
+
+        $("panelApp").hidden = false;
+        $("loginRequired").hidden = true;
+
+        window.dispatchEvent(new CustomEvent("blockhost:panel", {
+            detail: server
+        }));
+    }
+
+    function renderServerSelector() {
+        const select = $("serverSelect");
+        select.innerHTML = "";
+
+        if (state.servers.length === 0) {
+            const option = document.createElement("option");
+            option.textContent = "No servers available";
+            select.appendChild(option);
+            return;
+        }
+
+        state.servers.forEach(server => {
+            const option = document.createElement("option");
+            option.value = String(server.id);
+            option.textContent = server.name;
+            select.appendChild(option);
+        });
+
+        select.value = String(state.servers[0].id);
+        openSelectedServer(state.servers[0]);
+    }
+
+    async function initializePanelPage() {
+        try {
+            const user = await BlockHostAPI.restoreSession();
+
+            if (!user) {
+                showLoginRequired();
+                return;
+            }
+
+            state.user = user;
+
+            const result = await BlockHostAPI.dashboard();
+
+            state.servers = Array.isArray(result.servers)
+                ? result.servers
+                : [];
+
+            $("serverSelect").hidden = false;
+
+            if (state.servers.length === 0) {
+                $("panelApp").hidden = false;
+                $("panelOverview").innerHTML = `
+                    <div class="console-card">
+                        <h2>No servers yet</h2>
+                        <p>You do not have any servers to manage.</p>
+                        <button class="primary"
+                            onclick="location.href='./index.html'">
+                            Back to BlockHost
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            renderServerSelector();
+
+        } catch (error) {
+            console.error(error);
+            showLoginRequired();
+            showToast(error.message || "Could not load your account.");
+        }
+    }
+
+    $("serverSelect").addEventListener("change", () => {
+        const server = state.servers.find(
+            item => String(item.id) === $("serverSelect").value
+        );
+
+        openSelectedServer(server);
+    });
+
+    $("backHomeBtn").addEventListener("click", () => {
+        location.href = "./index.html";
+    });
+
+    $("logoutButton").addEventListener("click", async () => {
+        try {
+            await BlockHostAPI.logout();
+        } catch (error) {
+            console.error("Logout error:", error);
+        }
+
+        location.href = "./login.html";
+    });
+</script>
+
+<!-- Existing server management functionality -->
+<script src="./panel.js"></script>
+
+<script>
+    initializePanelPage();
+</script>
+
+</body>
+</html>
