@@ -413,6 +413,7 @@
 
   <header>
     <div class="container navbar">
+
       <a href="./index.html" class="logo">
         <img src="./assets/logo.png" alt="BlockHost Logo">
         <span>BlockHost</span>
@@ -431,6 +432,7 @@
           Admin Dashboard
         </a>
       </nav>
+
     </div>
   </header>
 
@@ -481,10 +483,12 @@
           <article class="game-card">
             <div class="game-icon">⛏️</div>
             <h3>Minecraft Hosting</h3>
+
             <p>
               Build your world with reliable Minecraft server hosting.
               Perfect for communities, friends and larger projects.
             </p>
+
             <a href="#plans" class="button" onclick="selectGame('minecraft')">
               View Minecraft Plans
             </a>
@@ -493,10 +497,12 @@
           <article class="game-card">
             <div class="game-icon">🎮</div>
             <h3>Rust Hosting</h3>
+
             <p>
               Host your own Rust server and create your own multiplayer
               experience.
             </p>
+
             <a href="#plans" class="button" onclick="selectGame('rust')">
               View Rust Plans
             </a>
@@ -595,16 +601,18 @@
 
     let selectedGame = "minecraft";
     let homepageIsAdmin = false;
+    let homepageIsLoggedIn = false;
 
     document.getElementById("currentYear").textContent =
       new Date().getFullYear();
 
     function updateAccountLinks(isLoggedIn, isAdmin = false) {
+      homepageIsLoggedIn = Boolean(isLoggedIn);
       homepageIsAdmin = Boolean(isLoggedIn && isAdmin);
 
       adminButton.hidden = !homepageIsAdmin;
 
-      if (isLoggedIn) {
+      if (homepageIsLoggedIn) {
         accountButton.href = "./panel.html";
         accountButton.textContent = "Dashboard";
       } else {
@@ -613,7 +621,7 @@
       }
 
       document.querySelectorAll(".account-link").forEach(link => {
-        if (isLoggedIn) {
+        if (homepageIsLoggedIn) {
           link.href = "./panel.html";
           link.textContent = "Dashboard";
         } else {
@@ -622,7 +630,7 @@
         }
       });
 
-      if (!isLoggedIn) {
+      if (!homepageIsLoggedIn) {
         const ctaLink = document.querySelector(".cta .account-link");
 
         if (ctaLink) {
@@ -725,10 +733,13 @@
         details.className = "plan-details";
         details.textContent = `${memory} · ${storage}`;
 
+        // Create Server button
         const button = document.createElement("a");
-        button.className = "button account-link";
-        button.href = "./login.html";
-        button.textContent = "Get Started";
+        button.className = "button";
+        button.href = homepageIsLoggedIn
+          ? "./panel.html"
+          : "./login.html";
+        button.textContent = "Create Server";
 
         card.append(
           title,
@@ -740,12 +751,6 @@
 
         plansContainer.appendChild(card);
       });
-
-      // Apply the already verified account state to newly created buttons.
-      updateAccountLinks(
-        accountButton.href.endsWith("/panel.html"),
-        homepageIsAdmin
-      );
     }
 
     async function loadPlans(game = selectedGame) {
