@@ -2,7 +2,10 @@
 "use strict";
 
 (() => {
+    let updateNumber = 0;
+
     async function updateNavigation() {
+        const currentUpdate = ++updateNumber;
         const nav = document.querySelector("header nav");
 
         if (!nav || !window.BlockHostAPI) {
@@ -18,6 +21,8 @@
         nav.querySelector("#adminPanelLink")?.remove();
         nav.querySelector("#logoutButton")?.remove();
 
+        signupButton.hidden = false;
+
         let user = null;
 
         try {
@@ -26,20 +31,24 @@
             console.error("Session validation failed:", error);
         }
 
-        const loggedIn = Boolean(user);
-
-        signupButton.hidden = loggedIn;
-
-        if (!loggedIn) {
+        if (currentUpdate !== updateNumber) {
             return;
         }
+
+        if (!user) {
+            return;
+        }
+
+        signupButton.hidden = true;
 
         try {
             const adminResult = await BlockHostAPI.adminMe();
 
-            if (adminResult.admin === true) {
+            if (
+                currentUpdate === updateNumber &&
+                adminResult.admin === true
+            ) {
                 const adminButton = document.createElement("a");
-
                 adminButton.id = "adminPanelLink";
                 adminButton.className = "btn";
                 adminButton.href = "admin.html";
@@ -51,8 +60,11 @@
             // Normal users do not have admin access.
         }
 
-        const logoutButton = document.createElement("button");
+        if (currentUpdate !== updateNumber) {
+            return;
+        }
 
+        const logoutButton = document.createElement("button");
         logoutButton.id = "logoutButton";
         logoutButton.className = "btn";
         logoutButton.type = "button";
@@ -63,7 +75,6 @@
             logoutButton.textContent = "Logging out...";
 
             await BlockHostAPI.logout();
-
             window.location.reload();
         });
 
@@ -71,10 +82,7 @@
     }
 
     if (document.readyState === "loading") {
-        document.addEventListener(
-            "DOMContentLoaded",
-            updateNavigation
-        );
+        document.addEventListener("DOMContentLoaded", updateNavigation);
     } else {
         updateNavigation();
     }
