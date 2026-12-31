@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +7,7 @@
 <title>BlockHost – Free server hosting</title>
 <meta name="description" content="Free Minecraft and Rust server hosting.">
 <link rel="icon" href="assets/IMG_0979.jpeg">
+
 <style>
 :root{--bg:#0b0f1a;--card:#121829;--line:#222b45;--text:#eef2ff;--dim:#94a0bd;--a:#5ed3f8;--b:#3b6cf0}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -52,39 +54,279 @@ details p{color:var(--dim);margin-top:10px}
 .cta p{margin-bottom:22px}
 footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);text-align:center;font-size:.9rem}
 #features .grid{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+#plansLoading,#plansError{grid-column:1/-1;text-align:center;color:var(--dim);padding:30px 15px}
+.plan ul li{margin-bottom:5px}
 @media(max-width:700px){.links{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
+
 <body>
-<header><nav class="wrap">
+
+<header>
+<nav class="wrap">
 <a class="logo" href="#"><img src="assets/logo.png" alt="BlockHost Logo"></a>
-<div class="links"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+<div class="links">
+<a href="#features">Features</a>
+<a href="#pricing">Pricing</a>
+<a href="#faq">FAQ</a>
+</div>
 <a class="btn primary" href="login.html">Sign up</a>
-</nav></header>
+</nav>
+</header>
+
 <main>
-<div class="hero"><div class="wrap">
+
+<div class="hero">
+<div class="wrap">
 <img src="assets/logo.png" alt="BlockHost Logo">
 <p>Create a server in your browser and invite your friends. Start for free and upgrade when you need more power.</p>
-<div class="actions"><a class="btn primary" href="#">Create free server</a><a class="btn ghost" href="#pricing">View plans</a></div>
-<div class="games"><span>Minecraft</span><span>Rust</span></div>
-</div></div>
-<section id="features"><div class="wrap"><h2>Everything you need</h2><p class="sub">Manage your server from one panel.</p><div class="grid"><div class="card"><div class="ico">⚡</div><h3>Quick setup</h3><p>Pick a version, press start, and share your address.</p></div><div class="card"><div class="ico">🧩</div><h3>Mods and plugins</h3><p>Paper, Fabric, Forge, NeoForge and Vanilla.</p></div><div class="card"><div class="ico">🖥️</div><h3>Live console</h3><p>Run commands and watch logs from your browser.</p></div><div class="card"><div class="ico">📁</div><h3>File manager</h3><p>Upload worlds and edit configs without extra software.</p></div><div class="card"><div class="ico">💾</div><h3>Backups</h3><p>Save your world and roll back when something breaks.</p></div><div class="card"><div class="ico">🛡️</div><h3>DDoS protection</h3><p>Keep your server reachable for your players.</p></div></div></div></section>
-<section id="pricing"><div class="wrap"><h2>Simple pricing</h2><p class="sub">Free forever, or pay monthly for more.</p><div class="grid"><div class="card plan"><h3>Free</h3><p>For playing with a few friends.</p><div class="price">€0<small>/month</small></div><ul><li>2 GB RAM</li><li>Up to 10 players</li><li>Java &amp; Bedrock</li><li>Sleeps when empty</li></ul><a class="btn ghost" href="login.html">Start for free</a></div><div class="card plan"><h3>Stone</h3><p>A small server that stays on.</p><div class="price">€3<small>/month</small></div><ul><li>4 GB RAM</li><li>Up to 30 players</li><li>Online 24/7</li><li>Plugins &amp; mods</li></ul><a class="btn ghost" href="login.html">Choose Stone</a></div><div class="card plan hot"><span class="tag">Most popular</span><h3>Diamond</h3><p>For growing communities.</p><div class="price">€7<small>/month</small></div><ul><li>8 GB RAM</li><li>Up to 80 players</li><li>Online 24/7</li><li>Daily backups</li><li>Custom subdomain</li></ul><a class="btn primary" href="login.html">Choose Diamond</a></div><div class="card plan"><h3>Netherite</h3><p>For big modpacks and networks.</p><div class="price">€14<small>/month</small></div><ul><li>16 GB RAM</li><li>No player limit set</li><li>Online 24/7</li><li>Daily backups</li><li>Priority support</li></ul><a class="btn ghost" href="login.html">Choose Netherite</a></div></div></div></section>
-<section id="faq"><div class="wrap"><h2>Questions</h2><p class="sub">Quick answers before you start.</p><details><summary>Is it really free?</summary><p>Yes. The Free plan costs nothing. It has less RAM and the server sleeps when nobody is online.</p></details><details><summary>Can I upgrade later?</summary><p>Yes. You can move to a paid plan and keep your world and files.</p></details><details><summary>Which Minecraft versions can I use?</summary><p>Choose your version and server software when you create the server.</p></details><details><summary>Can I use my own mods?</summary><p>Yes. Upload them with the file manager.</p></details></div></section>
-<section><div class="wrap"><div class="card cta"><h2>Ready to build?</h2><p>Your world is one click away.</p><a class="btn primary" href="#">Get started free</a></div></div></section>
+<div class="actions">
+<a class="btn primary" href="login.html">Create free server</a>
+<a class="btn ghost" href="#pricing">View plans</a>
+</div>
+<div class="games">
+<span>Minecraft</span>
+<span>Rust</span>
+</div>
+</div>
+</div>
+
+<section id="features">
+<div class="wrap">
+<h2>Everything you need</h2>
+<p class="sub">Manage your server from one panel.</p>
+
+<div class="grid">
+<div class="card">
+<div class="ico">⚡</div>
+<h3>Quick setup</h3>
+<p>Pick a version, press start, and share your address.</p>
+</div>
+
+<div class="card">
+<div class="ico">🧩</div>
+<h3>Mods and plugins</h3>
+<p>Paper, Fabric, Forge, NeoForge and Vanilla.</p>
+</div>
+
+<div class="card">
+<div class="ico">🖥️</div>
+<h3>Live console</h3>
+<p>Run commands and watch logs from your browser.</p>
+</div>
+
+<div class="card">
+<div class="ico">📁</div>
+<h3>File manager</h3>
+<p>Upload worlds and edit configs without extra software.</p>
+</div>
+
+<div class="card">
+<div class="ico">💾</div>
+<h3>Backups</h3>
+<p>Save your world and roll back when something breaks.</p>
+</div>
+
+<div class="card">
+<div class="ico">🛡️</div>
+<h3>DDoS protection</h3>
+<p>Keep your server reachable for your players.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="pricing">
+<div class="wrap">
+<h2>Simple pricing</h2>
+<p class="sub">Free forever, or pay monthly for more.</p>
+
+<!-- Plans werden automatisch aus der Datenbank geladen -->
+<div class="grid" id="plansGrid">
+<div id="plansLoading">Loading plans...</div>
+</div>
+
+</div>
+</section>
+
+<section id="faq">
+<div class="wrap">
+<h2>Questions</h2>
+<p class="sub">Quick answers before you start.</p>
+
+<details>
+<summary>Is it really free?</summary>
+<p>Yes. The Free plan costs nothing. It has less RAM and the server sleeps when nobody is online.</p>
+</details>
+
+<details>
+<summary>Can I upgrade later?</summary>
+<p>Yes. You can move to a paid plan and keep your world and files.</p>
+</details>
+
+<details>
+<summary>Which Minecraft versions can I use?</summary>
+<p>Choose your version and server software when you create the server.</p>
+</details>
+
+<details>
+<summary>Can I use my own mods?</summary>
+<p>Yes. Upload them with the file manager.</p>
+</details>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+<div class="card cta">
+<h2>Ready to build?</h2>
+<p>Your world is one click away.</p>
+<a class="btn primary" href="login.html">Get started free</a>
+</div>
+</div>
+</section>
+
 </main>
 
 <footer>
-  <div class="wrap">
-    <a href="terms.html">Terms</a> ·
-    <a href="privacy.html">Privacy</a>
-  </div>
-  <div class="wrap">
-    © 2026 BlockHost. Not an official Minecraft product.
-    Not approved by or associated with Mojang or Microsoft.
-  </div>
+<div class="wrap">
+<a href="terms.html">Terms</a> ·
+<a href="privacy.html">Privacy</a>
+</div>
+<div class="wrap">
+© 2026 BlockHost. Not an official Minecraft product.
+Not approved by or associated with Mojang or Microsoft.
+</div>
 </footer>
+
+<script src="api.js"></script>
+
+<script>
+(function () {
+  const plansGrid = document.getElementById("plansGrid");
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[character]);
+  }
+
+  function formatPrice(value) {
+    const price = Number(value);
+
+    if (!Number.isFinite(price)) {
+      return "€0";
+    }
+
+    return new Intl.NumberFormat("de-DE", {
+      style: "currency",
+      currency: "EUR",
+      maximumFractionDigits: 2
+    }).format(price);
+  }
+
+  function formatMemory(value) {
+    const memory = Number(value);
+
+    if (!Number.isFinite(memory) || memory <= 0) {
+      return null;
+    }
+
+    // Das Admin-Panel speichert RAM in MB.
+    const gb = memory >= 1024 ? memory / 1024 : memory;
+
+    return Number.isInteger(gb) ? `${gb} GB RAM` : `${gb.toFixed(1)} GB RAM`;
+  }
+
+  function renderPlans(plans) {
+    if (!Array.isArray(plans) || plans.length === 0) {
+      plansGrid.innerHTML =
+        '<div id="plansError">No plans are currently available.</div>';
+      return;
+    }
+
+    plansGrid.innerHTML = plans.map(plan => {
+      const name = escapeHTML(plan.name || "Server Plan");
+      const description = escapeHTML(plan.description || "");
+      const game = escapeHTML(plan.game || "");
+      const price = formatPrice(plan.price);
+      const memory = formatMemory(plan.memory);
+      const storage = Number(plan.storage);
+      const isFree = Number(plan.price) === 0;
+
+      // Die bisherigen Plan-Karten behalten ihren Stil.
+      const isFeatured = name.toLowerCase().includes("diamond");
+
+      const features = [];
+
+      if (memory) {
+        features.push(memory);
+      }
+
+      if (Number.isFinite(storage) && storage > 0) {
+        features.push(`${storage} GB Storage`);
+      }
+
+      if (game) {
+        features.push(game);
+      }
+
+      const featureHTML = features.map(feature =>
+        `<li>${escapeHTML(feature)}</li>`
+      ).join("");
+
+      return `
+        <div class="card plan${isFeatured ? " hot" : ""}">
+          ${isFeatured ? '<span class="tag">Most popular</span>' : ""}
+          <h3>${name}</h3>
+          <p>${description}</p>
+          <div class="price">${escapeHTML(price)}<small>/month</small></div>
+          <ul>${featureHTML}</ul>
+          <a class="btn ${isFeatured ? "primary" : "ghost"}"
+             href="login.html">
+            ${isFree ? "Start for free" : `Choose ${name}`}
+          </a>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function loadPlans() {
+    try {
+      if (!window.BlockHostAPI ||
+          typeof BlockHostAPI.availablePlans !== "function") {
+        throw new Error("The BlockHost API could not be loaded.");
+      }
+
+      const result = await BlockHostAPI.availablePlans();
+
+      // Unterstützt sowohl ein direktes Array als auch { plans: [...] }.
+      const plans = Array.isArray(result)
+        ? result
+        : result && Array.isArray(result.plans)
+          ? result.plans
+          : [];
+
+      renderPlans(plans);
+    } catch (error) {
+      console.error("Could not load plans:", error);
+
+      plansGrid.innerHTML = `
+        <div id="plansError">
+          Plans could not be loaded right now. Please try again later.
+        </div>
+      `;
+    }
+  }
+
+  loadPlans();
+})();
+</script>
 
 <script src="auth-nav.js"></script>
 
