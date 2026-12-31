@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,39 +9,30 @@
   <link rel="icon" href="assets/IMG_0979.jpeg">
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
       min-height: 100vh;
-      background: #090d18;
-      color: #f5f7ff;
+      background: #090e18;
+      color: #e7edf7;
       font-family: Arial, sans-serif;
     }
 
-    button, input, select, textarea {
-      font: inherit;
-    }
+    button, input, select, textarea { font: inherit; }
+    button, a { cursor: pointer; }
 
-    button, a {
-      cursor: pointer;
-    }
-
-    .admin-shell {
-      display: flex;
-      min-height: 100vh;
-    }
+    .admin-shell { min-height: 100vh; display: flex; }
 
     .sidebar {
-      width: 250px;
-      padding: 28px 18px;
+      width: 245px;
+      flex-shrink: 0;
+      padding: 27px 17px;
       background: #101729;
       border-right: 1px solid #26314a;
       display: flex;
       flex-direction: column;
-      gap: 25px;
+      gap: 24px;
     }
 
     .brand {
@@ -68,33 +59,32 @@
       text-transform: uppercase;
     }
 
-    .nav-list {
-      display: grid;
-      gap: 8px;
-    }
+    .nav-list { display: grid; gap: 7px; }
 
     .nav-list button,
     .back-link {
       width: 100%;
       padding: 13px 14px;
-      border: 0;
+      border: 1px solid transparent;
       border-radius: 9px;
       background: transparent;
       color: #aab5cd;
       text-align: left;
+      text-decoration: none;
       transition: .2s;
     }
 
     .nav-list button:hover,
     .nav-list button.active {
       background: #1d2b49;
-      color: #fff;
+      color: white;
     }
+
+    .nav-list button.active { border-color: #344c78; }
 
     .back-link {
       margin-top: auto;
-      border: 1px solid #293754;
-      text-decoration: none;
+      border-color: #293754;
     }
 
     .main {
@@ -111,37 +101,29 @@
       margin-bottom: 30px;
     }
 
-    h1 {
-      margin: 0;
-      font-size: 28px;
-    }
+    h1 { margin: 0; font-size: 28px; }
+    h2 { font-size: 19px; margin-top: 0; }
 
-    .welcome {
-      color: #9eabc5;
-      font-size: 14px;
-    }
+    .welcome { color: #9eabc5; font-size: 14px; }
 
-    .section-head {
-      margin-bottom: 25px;
-    }
+    .page { display: none; }
+    .page.active { display: block; }
 
-    .section-head p {
-      color: #9eabc5;
-    }
+    .section-head { margin-bottom: 25px; }
+    .section-head p { color: #9eabc5; }
 
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 15px;
       margin-bottom: 25px;
     }
 
-    .stat-card,
-    .console-card {
+    .stat-card, .console-card {
       background: #111a2d;
       border: 1px solid #263550;
       border-radius: 13px;
-      padding: 22px;
+      padding: 21px;
     }
 
     .stat-card span {
@@ -151,26 +133,8 @@
       margin-bottom: 12px;
     }
 
-    .stat-card strong {
-      font-size: 27px;
-    }
-
-    .console-card {
-      margin-bottom: 20px;
-    }
-
-    .console-card h2 {
-      margin-top: 0;
-      font-size: 19px;
-    }
-
-    .admin-page {
-      display: none;
-    }
-
-    .admin-page.active {
-      display: block;
-    }
+    .stat-card strong { font-size: 26px; }
+    .console-card { margin-bottom: 20px; }
 
     .form-grid {
       display: grid;
@@ -178,20 +142,10 @@
       gap: 15px;
     }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field.full { grid-column: 1 / -1; }
 
-    .field.full {
-      grid-column: 1 / -1;
-    }
-
-    .field label {
-      color: #b7c3dc;
-      font-size: 13px;
-    }
+    .field label { color: #b7c3dc; font-size: 13px; }
 
     input, select, textarea {
       width: 100%;
@@ -207,9 +161,13 @@
       border-color: #638cff;
     }
 
-    textarea {
-      min-height: 95px;
-      resize: vertical;
+    textarea { min-height: 95px; resize: vertical; }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 17px;
+      flex-wrap: wrap;
     }
 
     .admin-button {
@@ -221,76 +179,91 @@
       font-weight: 700;
     }
 
-    .admin-button:hover {
-      background: #3565e8;
-    }
+    .admin-button:hover { background: #3565e8; }
+    .admin-button.secondary { background: #293752; }
+    .admin-button.danger { background: #b9384d; }
 
-    .admin-button.secondary {
-      background: #293752;
-    }
+    .admin-button:disabled { opacity: .6; cursor: wait; }
 
-    .admin-button.danger {
-      background: #b9384d;
-    }
+    .admin-list { display: grid; gap: 10px; margin-top: 20px; }
 
-    .form-actions {
+    .admin-list-row {
       display: flex;
-      gap: 10px;
-      margin-top: 17px;
-      flex-wrap: wrap;
-    }
-
-    .admin-list {
-      display: grid;
-      gap: 10px;
-      margin-top: 20px;
-    }
-
-    .admin-list > * {
-      padding: 13px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      padding: 15px;
       border: 1px solid #293752;
       border-radius: 8px;
       background: #0c1424;
     }
 
-    .admin-message {
-      margin-bottom: 20px;
+    .admin-list-row strong { display: block; margin-bottom: 6px; }
+
+    .admin-list-row small {
+      display: block;
       color: #9eabc5;
+      line-height: 1.6;
     }
 
-    .admin-message:empty {
-      display: none;
+    .row-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    .row-actions button {
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 7px;
+      background: #293752;
+      color: white;
     }
+
+    .row-actions .delete { background: #963747; }
+
+    .admin-message {
+      margin: 12px 0;
+      color: #9bb9ed;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .admin-message:empty { display: none; }
+
+    .empty-state {
+      padding: 20px 0;
+      color: #9eabc5;
+      font-size: 13px;
+    }
+
+    [hidden] { display: none !important; }
 
     @media (max-width: 750px) {
-      .admin-shell {
-        flex-direction: column;
-      }
+      .admin-shell { flex-direction: column; }
 
       .sidebar {
         width: 100%;
         border-right: 0;
         border-bottom: 1px solid #26314a;
-        padding: 18px;
+        padding: 17px;
+        gap: 15px;
       }
 
       .nav-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: flex;
+        overflow-x: auto;
+        gap: 7px;
       }
 
-      .main {
-        padding: 22px 16px;
-      }
-
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .field.full {
-        grid-column: auto;
-      }
+      .nav-list button { width: auto; white-space: nowrap; }
+      .back-link { margin-top: 0; }
+      .main { padding: 22px 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
 
       .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .admin-list-row {
         align-items: flex-start;
         flex-direction: column;
       }
@@ -299,12 +272,6 @@
 </head>
 
 <body>
-
-  <!-- Platzhalter für die View-Funktionen aus admin.js -->
-  <div id="homeView" hidden></div>
-  <div id="authView" hidden></div>
-  <div id="panelView" hidden></div>
-
   <div id="adminView">
     <div class="admin-shell">
 
@@ -316,53 +283,50 @@
 
         <div class="sidebar-label">Administration</div>
 
-        <nav class="nav-list">
-          <button type="button" class="active" data-admin-page="overview">Dashboard</button>
-          <button type="button" data-admin-page="plans">Server-Pläne</button>
-          <button type="button" data-admin-page="promos">Promo-Codes</button>
-          <button type="button" data-admin-page="settings">Website</button>
-          <button type="button" data-admin-page="security">Sicherheit</button>
+        <nav class="nav-list" aria-label="Admin Navigation">
+          <button type="button" class="active" data-page="overview">Overview</button>
+          <button type="button" data-page="plans">Server Plans</button>
+          <button type="button" data-page="promos">Promo Codes</button>
+          <button type="button" data-page="settings">Website Settings</button>
+          <button type="button" data-page="security">Security</button>
         </nav>
 
-        <a class="back-link" id="adminBackBtn" href="index.html">← Zur Website</a>
+        <a class="back-link" href="index.html">← Back to Website</a>
       </aside>
 
       <main class="main">
         <div class="topbar">
-          <h1>Admin Dashboard</h1>
-          <div class="welcome">Angemeldet als <strong id="adminWelcome">Admin</strong></div>
+          <h1 id="pageTitle">Admin Dashboard</h1>
+          <div class="welcome">
+            Logged in as <strong id="adminWelcome">Admin</strong>
+          </div>
         </div>
 
-        <div id="adminMessage" class="admin-message"></div>
+        <div id="adminMessage" class="admin-message" role="status"></div>
 
-        <!-- Dashboard -->
-        <section class="admin-page active" data-admin-section="overview">
+        <section class="page active" data-section="overview">
           <div class="section-head">
-            <h2>Übersicht</h2>
-            <p>Verwalte deine BlockHost-Plattform.</p>
+            <h2>Overview</h2>
+            <p>Manage your BlockHost platform.</p>
           </div>
 
           <div id="adminStats" class="stats-grid">
             <div class="stat-card">
-              <span>Benutzer</span>
+              <span>Users</span>
               <strong id="adminUsers">–</strong>
             </div>
-
             <div class="stat-card">
-              <span>Server</span>
+              <span>Servers</span>
               <strong id="adminServers">–</strong>
             </div>
-
             <div class="stat-card">
-              <span>Server-Pläne</span>
+              <span>Server Plans</span>
               <strong id="adminPlansCount">–</strong>
             </div>
-
             <div class="stat-card">
-              <span>Promo-Codes</span>
+              <span>Promo Codes</span>
               <strong id="adminPromosCount">–</strong>
             </div>
-
             <div class="stat-card">
               <span>Nodes</span>
               <strong id="adminNodeStatus">–</strong>
@@ -370,75 +334,77 @@
           </div>
         </section>
 
-        <!-- Server-Pläne -->
-        <section class="admin-page" data-admin-section="plans">
+        <section class="page" data-section="plans">
           <div class="section-head">
-            <h2>Server-Pläne</h2>
-            <p>Erstelle und verwalte deine Hosting-Angebote.</p>
+            <h2>Server Plans</h2>
+            <p>Create and manage your hosting plans.</p>
           </div>
 
           <div class="console-card">
-            <h2>Plan bearbeiten / erstellen</h2>
+            <h2>Create / Edit Plan</h2>
 
             <form id="adminPlanForm">
               <input type="hidden" id="adminPlanId">
 
               <div class="form-grid">
                 <div class="field">
-                  <label for="adminPlanGame">Spiel</label>
-                  <input id="adminPlanGame" required>
+                  <label for="adminPlanGame">Game</label>
+                  <select id="adminPlanGame" required>
+                    <option value="">Select a game</option>
+                    <option value="minecraft">Minecraft</option>
+                    <option value="rust">Rust</option>
+                  </select>
                 </div>
 
                 <div class="field">
-                  <label for="adminPlanName">Planname</label>
-                  <input id="adminPlanName" required>
+                  <label for="adminPlanName">Plan Name</label>
+                  <input id="adminPlanName" minlength="2" maxlength="50" required>
                 </div>
 
                 <div class="field full">
-                  <label for="adminPlanDescription">Beschreibung</label>
-                  <textarea id="adminPlanDescription"></textarea>
+                  <label for="adminPlanDescription">Description</label>
+                  <textarea id="adminPlanDescription" maxlength="500"></textarea>
                 </div>
 
                 <div class="field">
-                  <label for="adminPlanPrice">Preis</label>
-                  <input id="adminPlanPrice" type="number" min="0" step="0.01" required>
+                  <label for="adminPlanPrice">Monthly Price (€)</label>
+                  <input id="adminPlanPrice" type="number" min="0" max="1000000" step="0.01" required>
                 </div>
 
                 <div class="field">
                   <label for="adminPlanMemory">RAM (MB)</label>
-                  <input id="adminPlanMemory" type="number" min="1" required>
+                  <input id="adminPlanMemory" type="number" min="512" max="1048576" step="1" required>
                 </div>
 
                 <div class="field">
-                  <label for="adminPlanStorage">Speicher (GB)</label>
-                  <input id="adminPlanStorage" type="number" min="1" required>
+                  <label for="adminPlanStorage">Storage (GB)</label>
+                  <input id="adminPlanStorage" type="number" min="1" max="10000" step="1" required>
                 </div>
               </div>
 
-              <div id="adminPlanMessage" class="admin-message"></div>
+              <div id="adminPlanMessage" class="admin-message" role="status"></div>
 
               <div class="form-actions">
-                <button class="admin-button" id="adminPlanSubmit" type="submit">Plan speichern</button>
-                <button class="admin-button secondary" id="adminPlanCancel" type="button">Abbrechen</button>
+                <button class="admin-button" id="adminPlanSubmit" type="submit">Create Plan</button>
+                <button class="admin-button secondary" id="adminPlanCancel" type="button" hidden>Cancel</button>
               </div>
             </form>
           </div>
 
           <div class="console-card">
-            <h2>Vorhandene Pläne</h2>
+            <h2>Existing Plans</h2>
             <div id="adminPlanList" class="admin-list"></div>
           </div>
         </section>
 
-        <!-- Promo-Codes -->
-        <section class="admin-page" data-admin-section="promos">
+        <section class="page" data-section="promos">
           <div class="section-head">
-            <h2>Promo-Codes</h2>
-            <p>Erstelle Rabattcodes für deine Kunden.</p>
+            <h2>Promo Codes</h2>
+            <p>Create discount codes for your customers.</p>
           </div>
 
           <div class="console-card">
-            <h2>Promo-Code erstellen / bearbeiten</h2>
+            <h2>Create / Edit Promo Code</h2>
 
             <form id="adminPromoForm">
               <input type="hidden" id="adminPromoId">
@@ -446,105 +412,103 @@
               <div class="form-grid">
                 <div class="field">
                   <label for="adminPromoCode">Code</label>
-                  <input id="adminPromoCode" required>
+                  <input id="adminPromoCode" minlength="3" maxlength="30" required>
                 </div>
 
                 <div class="field">
-                  <label for="adminPromoDiscount">Rabatt in Prozent</label>
-                  <input id="adminPromoDiscount" type="number" min="1" max="100" required>
+                  <label for="adminPromoDiscount">Discount (%)</label>
+                  <input id="adminPromoDiscount" type="number" min="1" max="100" step="1" required>
                 </div>
 
                 <div class="field">
-                  <label for="adminPromoMaxUses">Maximale Nutzungen</label>
-                  <input id="adminPromoMaxUses" type="number" min="1">
+                  <label for="adminPromoMaxUses">Maximum Uses</label>
+                  <input id="adminPromoMaxUses" type="number" min="1" step="1">
                 </div>
 
                 <div class="field">
-                  <label for="adminPromoExpiry">Ablaufdatum</label>
-                  <input id="adminPromoExpiry" type="datetime-local">
+                  <label for="adminPromoExpiry">Expiration Date</label>
+                  <input id="adminPromoExpiry" type="date">
                 </div>
               </div>
 
-              <div id="adminPromoMessage" class="admin-message"></div>
+              <div id="adminPromoMessage" class="admin-message" role="status"></div>
 
               <div class="form-actions">
-                <button class="admin-button" id="adminPromoSubmit" type="submit">Promo-Code speichern</button>
-                <button class="admin-button secondary" id="adminPromoCancel" type="button">Abbrechen</button>
+                <button class="admin-button" id="adminPromoSubmit" type="submit">Create Promo Code</button>
+                <button class="admin-button secondary" id="adminPromoCancel" type="button" hidden>Cancel</button>
               </div>
             </form>
           </div>
 
           <div class="console-card">
-            <h2>Vorhandene Promo-Codes</h2>
+            <h2>Existing Promo Codes</h2>
             <div id="adminPromoList" class="admin-list"></div>
           </div>
         </section>
 
-        <!-- Website-Einstellungen -->
-        <section class="admin-page" data-admin-section="settings">
+        <section class="page" data-section="settings">
           <div class="section-head">
-            <h2>Website-Einstellungen</h2>
-            <p>Verwalte die öffentlichen Website-Informationen.</p>
+            <h2>Website Settings</h2>
+            <p>Manage your public website information.</p>
           </div>
 
           <div class="console-card">
             <form id="adminSettingsForm">
               <div class="form-grid">
                 <div class="field full">
-                  <label for="adminSiteName">Website-Name</label>
-                  <input id="adminSiteName">
+                  <label for="adminSiteName">Website Name</label>
+                  <input id="adminSiteName" maxlength="500">
                 </div>
 
                 <div class="field full">
-                  <label for="adminDescription">Beschreibung</label>
-                  <textarea id="adminDescription"></textarea>
+                  <label for="adminDescription">Description</label>
+                  <textarea id="adminDescription" maxlength="500"></textarea>
                 </div>
 
                 <div class="field full">
-                  <label for="adminAnnouncement">Ankündigung</label>
-                  <textarea id="adminAnnouncement"></textarea>
+                  <label for="adminAnnouncement">Announcement</label>
+                  <textarea id="adminAnnouncement" maxlength="500"></textarea>
                 </div>
               </div>
 
-              <div id="adminSettingsMessage" class="admin-message"></div>
+              <div id="adminSettingsMessage" class="admin-message" role="status"></div>
 
               <div class="form-actions">
-                <button class="admin-button" type="submit">Einstellungen speichern</button>
+                <button class="admin-button" type="submit">Save Settings</button>
               </div>
             </form>
           </div>
         </section>
 
-        <!-- Sicherheit -->
-        <section class="admin-page" data-admin-section="security">
+        <section class="page" data-section="security">
           <div class="section-head">
-            <h2>Sicherheit</h2>
-            <p>Ändere das Passwort deines Administrator-Kontos.</p>
+            <h2>Security</h2>
+            <p>Change your administrator account password.</p>
           </div>
 
           <div class="console-card">
             <form id="adminPasswordForm">
               <div class="form-grid">
                 <div class="field full">
-                  <label for="adminCurrentPassword">Aktuelles Passwort</label>
+                  <label for="adminCurrentPassword">Current Password</label>
                   <input id="adminCurrentPassword" type="password" autocomplete="current-password" required>
                 </div>
 
                 <div class="field full">
-                  <label for="adminNewPassword">Neues Passwort</label>
-                  <input id="adminNewPassword" type="password" minlength="16" autocomplete="new-password" required>
+                  <label for="adminNewPassword">New Password</label>
+                  <input id="adminNewPassword" type="password" minlength="16" maxlength="128" autocomplete="new-password" required>
                 </div>
 
                 <div class="field full">
-                  <label for="adminFounderKey">Founder-Key</label>
+                  <label for="adminFounderKey">Founder Key</label>
                   <input id="adminFounderKey" type="password" autocomplete="off">
                 </div>
               </div>
 
-              <div id="adminPasswordMessage" class="admin-message"></div>
+              <div id="adminPasswordMessage" class="admin-message" role="status"></div>
 
               <div class="form-actions">
-                <button class="admin-button" type="submit">Passwort ändern</button>
+                <button class="admin-button" type="submit">Change Password</button>
               </div>
             </form>
           </div>
@@ -556,44 +520,5 @@
 
   <script src="api.js"></script>
   <script src="admin.js"></script>
-
-  <script>
-    // Navigation zwischen den Admin-Bereichen
-    document.querySelectorAll("[data-admin-page]").forEach(button => {
-      button.addEventListener("click", () => {
-        const page = button.dataset.adminPage;
-
-        document.querySelectorAll("[data-admin-page]").forEach(item => {
-          item.classList.toggle("active", item === button);
-        });
-
-        document.querySelectorAll("[data-admin-section]").forEach(section => {
-          section.classList.toggle(
-            "active",
-            section.dataset.adminSection === page
-          );
-        });
-      });
-    });
-
-    // Zugriff prüfen und Admin-Dashboard öffnen
-    (async function () {
-      try {
-        await BlockHostAPI.restoreSession();
-
-        const result = await BlockHostAPI.adminMe();
-
-        if (!result || result.admin !== true) {
-          window.location.replace("index.html");
-          return;
-        }
-
-        await BlockHostAdmin.open();
-      } catch (error) {
-        window.location.replace("login.html");
-      }
-    })();
-  </script>
-
 </body>
 </html>
