@@ -142,6 +142,16 @@ const BlockHostAPI = (() => {
         return result.user;
     }
 
+    async function oauthFinish(code, nonce) {
+        const result = await request("/api/auth/oauth/exchange", {
+            method: "POST",
+            body: JSON.stringify({ code, nonce })
+        });
+
+        if (result.token) saveSession(result.token, result.user.username);
+        return result;
+    }
+
     async function restoreSession() {
         if (!sessionToken) {
             return null;
@@ -439,6 +449,8 @@ const BlockHostAPI = (() => {
     return {
         login,
         register,
+        oauthFinish,
+        oauthCall: request,
         logout,
         restoreSession,
         getCurrentUser,
