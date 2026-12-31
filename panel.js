@@ -5,7 +5,7 @@
 (() => {
     const FREE_COST = 50, FREE_DAYS = 7, DAILY_COINS = 10, YEAR_MONTHS = 10;
     const DAY = 86400000;
-    const TABS = ["Overview", "Console", "Files", "Schedules", "Backups", "Network", "Settings", "Renewal"];
+    const TABS = ["Overview", "Console", "Files", "Mods", "Schedules", "Backups", "Network", "Settings", "Renewal"];
     let server, data, tab = "Overview", editing = null;
 
     const read = (key, fallback) => {
@@ -105,7 +105,73 @@
             + `<div class="console-form">${btn("saveMotd", "Save MOTD")}</div>`);
     }
 
+    // One-click installer (Modrinth, Minecraft only)
+    const MODRINTH = "https://api.modrinth.com/v2";
+    let search = { query: "", loader: "fabric", version: "", hits: [], note: "" }, installing = false;
+
+    async function modrinth(path, params = {}) {
+        const response = await fetch(`${MODRINTH}${path}?${new URLSearchParams(params)}`);
+        if (!response.ok) throw new Error(`Modrinth error (${response.status})`);
+        return response.json();
+    }
+
+    async function searchMods(values) {
+        search = { ...search, ...values, hits: [], note: "Searching..." };
+        render();
+        const type = search.loader === "paper" ? "plugin" : "mod";
+        try {
+            const result = await modrinth("/search", {
+                query: search.query, limit: 8,
+                facets: JSON.stringify([[`project_type:${type}`], [`categories:${search.loader}`], [`versions:${search.version}`], ["server_side:required", "server_side:optional"]])
+            });
+            search.hits = result.hits;
+            search.note = result.hits.length ? "" : "Nothing found. Check the game version or try another word.";
+        } catch (error) { search.note = error.message; }
+        render();
+    }
+
+    // Finds the newest matching release and everything it requires
+    async function resolve(projectId, versionId, found) {
+        if (projectId && found.has(projectId)) return;
+        const version = versionId
+            ? await modrinth(`/version/${versionId}`)
+            : (await modrinth(`/project/${projectId}/version`, { loaders: JSON.stringify([search.loader]), game_versions: JSON.stringify([search.version]) }))[0];
+        if (!version) throw new Error("A required file has no build for this version.");
+        const file = version.files.find(f => f.primary) || version.files[0];
+        found.set(version.project_id, { id: version.project_id, versionId: version.id, file: file.filename, folder: search.loader === "paper" ? "plugins" : "mods" });
+        for (const dep of version.dependencies.filter(d => d.dependency_type === "required")) {
+            await resolve(dep.project_id, dep.version_id, found);
+        }
+    }
+
+    async function installMod(projectId) {
+        if (installing) return;
+        installing = true;
+        const target = data, targetId = server.id;
+        showToast("Installing...");
+        try {
+            const found = new Map();
+            await resolve(projectId, null, found);
+            target.mods = [...(target.mods || []).filter(m => !found.has(m.id)), ...found.values()];
+            write("bh_panel_" + targetId, target);
+            showToast(`Demo install: ${found.size} file(s) added.`);
+        } catch (error) { showToast(error.message); }
+        installing = false;
+        render();
+    }
+
     const views = {
+        Mods: () => {
+            if (server.game === "rust") return card("Mods", "One-click install supports Minecraft only for now.", "");
+            const options = [["fabric", "Fabric"], ["forge", "Forge"], ["neoforge", "NeoForge"], ["paper", "Paper plugins"]]
+                .map(([v, l]) => `<option value="${v}" ${v === search.loader ? "selected" : ""}>${l}</option>`).join("");
+            return card("Install mods", "Search Modrinth. Demo: files are listed, not downloaded.",
+                form("mods", `<input name="query" value="${esc(search.query)}" placeholder="Search, e.g. lithium" aria-label="Search"><select name="loader" aria-label="Loader">${options}</select><input name="version" value="${esc(search.version)}" placeholder="Game version, e.g. 1.21.1" aria-label="Game version" required>`, "Search")
+                + (search.note ? `<p>${esc(search.note)}</p>` : "")
+                + search.hits.map(h => row(h.title, h.description, btn("install", "Install", h.project_id))).join(""))
+                + card("Installed", "", (data.mods || []).map(m => row(m.file, m.folder, btn("removeMod", "Remove", m.id))).join("") || "<p>Nothing installed yet.</p>");
+        },
+
         Files: () => card("File manager", "Demo files, saved in this browser.",
             Object.keys(data.files).sort().map(f => row(f, `${data.files[f].length} characters`, btn("edit", "Edit", f) + btn("delFile", "Delete", f))).join("")
             + (editing !== null ? `<textarea id="editor" aria-label="${esc(editing)}">${esc(data.files[editing])}</textarea><div class="console-form">${btn("saveFile", "Save " + esc(editing))}${btn("closeFile", "Close")}</div>` : "")
@@ -171,6 +237,8 @@
         restore: i => { if (confirm("Replace current files with this backup?")) { data.files = { ...data.backups[i].files }; editing = null; } },
         delBackup: i => { if (confirm("Delete this backup?")) data.backups.splice(i, 1); },
         saveMotd: () => { writeMotd($("motdInput").value); showToast("MOTD saved."); },
+        install: id => { installMod(id); },
+        removeMod: id => { data.mods = data.mods.filter(m => m.id !== id); },
         claim: () => {
             const w = wallet(), today = new Date().toDateString();
             if (w.claimed === today) return showToast("Already claimed today.");
@@ -226,6 +294,7 @@
         }
         const values = Object.fromEntries(new FormData(event.target));
         const type = event.target.dataset.form;
+        if (type === "mods") return searchMods(values);
         if (type === "file") {
             const path = values.path.trim();
             if (!/^[\w.-]+(\/[\w.-]+)*$/.test(path) || Object.hasOwn(data.files, path)) return showToast("Use a new name with letters, numbers, dots or slashes.");
@@ -250,6 +319,7 @@
         data = read("bh_panel_" + server.id, null) || defaults();
         tab = "Overview";
         editing = null;
+        search = { ...search, hits: [], note: "" };
         save();
         render();
     });
