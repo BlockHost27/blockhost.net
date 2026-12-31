@@ -12,8 +12,8 @@
       --background: #090d18;
       --surface: #111827;
       --surface-light: #192338;
-      --primary: #35d07f;
-      --primary-dark: #20a963;
+      --primary: #3498ff;
+      --primary-dark: #1976d2;
       --text: #f5f7fb;
       --muted: #9aa8bd;
       --border: rgba(255,255,255,.09);
@@ -68,9 +68,18 @@
     }
 
     .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       font-size: 25px;
       font-weight: 800;
       letter-spacing: -1px;
+    }
+
+    .logo img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
     }
 
     .logo span {
@@ -96,7 +105,7 @@
       padding: 11px 19px;
       border-radius: 8px;
       background: var(--primary);
-      color: #06140c;
+      color: #06111f;
       font-weight: 700;
       border: none;
       cursor: pointer;
@@ -105,6 +114,7 @@
 
     .button:hover {
       background: var(--primary-dark);
+      color: white;
       transform: translateY(-2px);
     }
 
@@ -115,16 +125,25 @@
     }
 
     .hero {
-      padding: 105px 0 90px;
+      padding: 85px 0 90px;
       text-align: center;
       background:
-        radial-gradient(ellipse at 50% 0%, rgba(53,208,127,.15), transparent 60%);
+        radial-gradient(ellipse at 50% 0%, rgba(52,152,255,.18), transparent 60%);
+    }
+
+    .hero-logo {
+      width: 190px;
+      height: 190px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 25px;
+      filter: drop-shadow(0 0 35px rgba(52,152,255,.25));
     }
 
     .hero-label {
       display: inline-block;
       padding: 7px 13px;
-      border: 1px solid rgba(53,208,127,.3);
+      border: 1px solid rgba(52,152,255,.35);
       border-radius: 30px;
       color: var(--primary);
       font-size: 13px;
@@ -190,7 +209,7 @@
     }
 
     .game-card:hover {
-      border-color: rgba(53,208,127,.5);
+      border-color: rgba(52,152,255,.5);
       transform: translateY(-3px);
     }
 
@@ -231,6 +250,12 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 24px;
+      transition: .2s;
+    }
+
+    .plan-card:hover {
+      border-color: rgba(52,152,255,.5);
+      transform: translateY(-3px);
     }
 
     .plan-card h3 {
@@ -290,7 +315,7 @@
 
     .cta {
       text-align: center;
-      background: linear-gradient(120deg, #102b21, #101a2d);
+      background: linear-gradient(120deg, #10243d, #101a2d);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 55px 25px;
@@ -346,7 +371,12 @@
       }
 
       .hero {
-        padding: 75px 0;
+        padding: 65px 0;
+      }
+
+      .hero-logo {
+        width: 145px;
+        height: 145px;
       }
 
       .hero h1 {
@@ -370,7 +400,10 @@
 
   <header>
     <div class="container navbar">
-      <a href="./index.html" class="logo">Block<span>Host</span></a>
+      <a href="./index.html" class="logo">
+        <img src="./assets/logo.png" alt="BlockHost Logo">
+        <span>BlockHost</span>
+      </a>
 
       <nav class="nav-links">
         <a href="#games">Games</a>
@@ -385,6 +418,13 @@
 
     <section class="hero">
       <div class="container">
+
+        <img
+          src="./assets/logo.png"
+          alt="BlockHost Logo"
+          class="hero-logo"
+        >
+
         <div class="hero-label">Reliable Game Server Hosting</div>
 
         <h1>
@@ -401,17 +441,20 @@
           <a href="#games" class="button">Explore Hosting</a>
           <a href="./login.html" class="button secondary">Get Started</a>
         </div>
+
       </div>
     </section>
 
     <section id="games">
       <div class="container">
+
         <div class="section-heading">
           <h2>Choose Your Game</h2>
           <p>Find the right hosting solution for your server.</p>
         </div>
 
         <div class="games">
+
           <article class="game-card">
             <div class="game-icon">⛏️</div>
             <h3>Minecraft Hosting</h3>
@@ -435,12 +478,14 @@
               View Rust Plans
             </a>
           </article>
+
         </div>
       </div>
     </section>
 
     <section id="plans" class="plans-section">
       <div class="container">
+
         <div class="section-heading">
           <h2>Our Hosting Plans</h2>
           <p>Choose a plan that fits your needs.</p>
@@ -451,17 +496,20 @@
         </div>
 
         <div class="plans" id="plansContainer"></div>
+
       </div>
     </section>
 
     <section id="features">
       <div class="container">
+
         <div class="section-heading">
           <h2>Why BlockHost?</h2>
           <p>Everything you need to run your game server.</p>
         </div>
 
         <div class="features">
+
           <article class="feature">
             <h3>⚡ Powerful Performance</h3>
             <p>
@@ -482,17 +530,20 @@
               Create and manage servers for your friends and community.
             </p>
           </article>
+
         </div>
       </div>
     </section>
 
     <section>
       <div class="container">
+
         <div class="cta">
           <h2>Ready to start hosting?</h2>
           <p>Create your BlockHost account and explore our hosting plans.</p>
           <a href="./login.html" class="button">Create Your Account</a>
         </div>
+
       </div>
     </section>
 
@@ -505,7 +556,7 @@
     </div>
   </footer>
 
-  <!-- Load the API before the homepage script. -->
+  <!-- Load API before homepage JavaScript -->
   <script src="./api.js"></script>
 
   <script>
@@ -641,6 +692,7 @@
           : result?.plans || result?.data?.plans || [];
 
         renderPlans(plans);
+
       } catch (error) {
         console.error(`Could not load ${game} plans:`, error);
 
@@ -650,11 +702,10 @@
     }
 
     async function initializeHomepage() {
-      /*
-       * IMPORTANT:
-       * api.js declares "const BlockHostAPI".
-       * It is available as BlockHostAPI, not necessarily as window.BlockHostAPI.
-       */
+
+      // api.js declares const BlockHostAPI.
+      // It must be accessed directly, not through window.BlockHostAPI.
+
       if (
         typeof BlockHostAPI === "undefined" ||
         typeof BlockHostAPI.availablePlans !== "function"
